@@ -83,7 +83,8 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 
 <section id="levels" hidden>
  <div class="row"><label>Level <select id="llevel"></select></label><button id="lprev">◀</button><button id="lnext">▶</button><label><input type="checkbox" id="quiz"> Quiz me (hide the answers)</label></div>
- <p class="mute">Each rule has a YES example (the rule applies) and a NO example (looks similar, but it's something else). Tap a rule name to read the full rule with the H-Group diagrams.</p>
+ <div class="row" style="margin-top:6px"><input type="text" id="lfind" class="grow" placeholder="Search a convention, like charm, ejection or 5 pull"></div>
+ <p class="mute">Each rule has a YES example (the rule applies) and a NO example (looks similar, but it's something else). Tap "Full write-up" under a rule to read the whole H-Group page with its diagrams.</p>
  <div id="lview">Loading…</div>
 </section>
 
@@ -177,13 +178,20 @@ function exBox(kind,e,i){
 }
 function drawLevel(){
  if(!levels){$("lview").textContent="Loading…";return}
- const lv=+$("llevel").value;store.set("llevel",lv);
- const list=levels.filter(x=>x.level===lv);
- $("lview").innerHTML=list.length?list.map((x,i)=>`<div class="rule"><h3><button class="cite" data-rule="${x.id}" style="font-size:15px">${esc(x.title)}</button> ${x.unsure?'<span class="mute">(the docs are thin here, so check the rule)</span>':""}</h3>
-   <p>${esc(x.gist)}</p>${exBox("y",x.yes,i)}${exBox("n",x.no,i)}${x.watch?`<p class="mute"><b>Watch out:</b> ${esc(x.watch)}</p>`:""}</div>`).join(""):"No examples for this level yet.";
+ const lv=+$("llevel").value,q=$("lfind").value.trim().toLowerCase();store.set("llevel",lv);
+ let list,loose=false;
+ if(q){const ws=q.split(/\s+/),hit=x=>ws.every(w=>(x.title+" "+x.gist).toLowerCase().includes(w));
+  list=levels.filter(hit).sort((a,b)=>(a.level===lv?-1:0)-(b.level===lv?-1:0)||a.level-b.level);
+  if(!list.length){loose=true;list=levels.filter(x=>ws.some(w=>(x.title+" "+x.gist+" "+(x.yes?.text||"")+" "+(x.no?.text||"")).toLowerCase().includes(w))).slice(0,15)}}
+ else list=levels.filter(x=>x.level===lv);
+ const head=q&&loose&&list.length?`<p class="mute">No rule is called "${esc(q)}". These mention some of those words:</p>`:q?`<p class="mute">${list.length} match${list.length===1?"":"es"} for "${esc(q)}"${list.length?", level "+lv+" first":""}.</p>`:"";
+ $("lview").innerHTML=head+(list.length?list.map((x,i)=>`<div class="rule"><h3>${esc(x.title)} <span class="mute">level ${x.level}</span> ${x.unsure?'<span class="mute">(the docs are thin here, so check the write-up)</span>':""}</h3>
+   <p>${esc(x.gist)}</p>${exBox("y",x.yes,i)}${exBox("n",x.no,i)}${x.watch?`<p class="mute"><b>Watch out:</b> ${esc(x.watch)}</p>`:""}
+   <details data-full="${x.id}"><summary>Full write-up</summary><div></div></details></div>`).join(""):(q?"Nothing matches. Try one word, like bluff.":"No examples for this level yet."));
+ $("lview").querySelectorAll("details[data-full]").forEach(d=>d.ontoggle=async()=>{if(d.open&&!d.lastChild.innerHTML){await rulesReady;const s=rules&&rules.find(r=>r.id===d.dataset.full);d.lastChild.innerHTML=s?secHTML(s):"Couldn't load the rule."}});
 }
 $("lview").addEventListener("click",e=>{const b=e.target.closest("[data-reveal]");if(b){const a=$("lview").querySelector(`[data-ans="${b.dataset.reveal}"]`);a.hidden=false;b.remove()}});
-$("llevel").onchange=drawLevel;$("quiz").onchange=drawLevel;
+$("llevel").onchange=drawLevel;$("lfind").oninput=drawLevel;$("quiz").onchange=drawLevel;
 $("lprev").onclick=()=>{const s=$("llevel");if(s.selectedIndex>0){s.selectedIndex--;drawLevel()}};
 $("lnext").onclick=()=>{const s=$("llevel");if(s.selectedIndex<s.options.length-1){s.selectedIndex++;drawLevel()}};
 
