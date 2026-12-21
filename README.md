@@ -1,11 +1,27 @@
 # Hanabi Judge
 
-A debrief helper for H-Group Hanabi conventions: replay a hanab.live game or set up a hand, try advanced rules, and browse the rule book.
+A debrief helper for H-Group Hanabi conventions. Live at https://gdrutz-blip.github.io/hanabi/
 
-"Get a ruling" asks Claude, so it only works in the copy published inside Claude, not on GitHub Pages.
+## Debrief a game
 
-`build.py` rebuilds `rules.json` from a checkout of hanabi/hanabi.github.io.
+1. Paste a hanab.live replay link (like `hanab.live/replay/1234567`) or just the game number, and press Load. Or open "My recent games", type your hanab.live name and pick one.
+2. The summary shows the score and every flagged moment (misplays, lost critical cards, cards touched twice, nice blind-plays). Tap one to jump there.
+3. Step with ◀ ▶ or the arrow keys. "What happened here" gives a quick read of each clue (play, save, finesse, prompt, bluff…) with the rule cited.
+4. "Copy link to this turn" makes a link that opens the game at that turn.
+
+If hanab.live won't let the page fetch a game, open `hanab.live/export/NUMBER`, copy the whole page and paste it under "Paste a game instead". No variants yet.
+
+"Get a ruling" asks Claude live only in the copy published inside Claude. On GitHub Pages the button copies a ready-made question (situation plus the cited rule sections) to paste into any Claude chat.
+
+## Levels
+
+Pick a level to see each rule with a YES example (the rule applies) and a NO example (it looks similar but doesn't apply), plus a "watch out" line. "Quiz me" hides the answers.
+
+## Files
+
+- `rules.json`: rule sections from the H-Group docs. `build.py` rebuilds it from a checkout of hanabi/hanabi.github.io.
+- `levels.json`: the yes and no examples, one entry per rule section id (`yes`/`no` have `text`, `call` and an optional `board`; card tokens are `x`, `r1`…`p5`, `*` for clued, `!` for the card that matters).
 
 ## Credit and licence
 
-`rules.json` (rule text and example diagrams) is adapted from the [H-Group documentation](https://hanabi.github.io) ([source](https://github.com/hanabi/hanabi.github.io)), used under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes: split into sections and converted to JSON. `rules.json` is shared under the same licence.
+`rules.json` (rule text and example diagrams) is adapted from the [H-Group documentation](https://hanabi.github.io) ([source](https://github.com/hanabi/hanabi.github.io)), used under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes: split into sections and converted to JSON. `levels.json` is written from those rules (simplified examples, not quotes). Both files are shared under the same licence.
