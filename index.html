@@ -1,183 +1,116 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hanabi Judge</title>
-<meta name="claude:search" content="A Hanabi debrief helper for H-Group conventions. Paste a hanab.live game or set up a hand, step through turns, ask Claude for a ruling, and practise advanced rules with tap-a-card demos. Also a Hanabi coach or rules referee.">
+<meta name="claude:search" content="A Hanabi debrief helper for H-Group conventions. Load a hanab.live game by link or number, step through it with key moments flagged and the rule cited, learn each level with yes and no examples, and ask Claude for a ruling.">
 <style>
-:root{--bg:#0f1b2d;--panel:#182842;--ink:#eef2f8;--mute:#9fb0c8;--line:#2c4066;--accent:#ffb547}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:12px;max-width:820px;margin:auto}
+:root{--bg:#0f1b2d;--panel:#182842;--ink:#eef2f8;--mute:#9fb0c8;--line:#2c4066;--accent:#ffb547;--good:#4cc27a;--bad:#ff6b6b;--warn:#ffb547}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:12px;max-width:860px;margin:auto}
 button,select,input,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 textarea,input[type=text]{width:100%}button{cursor:pointer}button.go{background:var(--accent);color:#1b1300;border:0;font-weight:700}button:disabled{opacity:.45}
-h1{font-size:20px;margin:0 0 8px}h2{font-size:16px;margin:16px 0 8px}
-nav{display:flex;gap:6px;margin-bottom:12px}nav button.on{border-color:var(--accent);color:var(--accent)}
+a{color:var(--accent)}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:16px;margin:14px 0 8px}h3{font-size:15px;margin:8px 0 4px}
+nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}nav button.on{border-color:var(--accent);color:var(--accent)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
-.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mute{color:var(--mute);font-size:13px}
-.hand{display:flex;gap:5px;align-items:flex-start;margin:4px 0 10px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mute{color:var(--mute);font-size:13px}.grow{flex:1;min-width:0;width:auto!important}
+.hand{display:flex;gap:5px;align-items:flex-start;margin:4px 0 10px;flex-wrap:wrap}
 .card{width:52px;min-height:72px;border-radius:7px;border:2px solid #0006;background:#46536b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:24px;position:relative;flex:none;text-align:center;padding:2px}
 .card.sm{width:34px;min-height:46px;font-size:15px}
 .card small{font-size:9px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
 .card.clued{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.card.hit{outline:3px dashed #fff;outline-offset:3px}
 .cr{background:#c0302b}.cy{background:#c7a008}.cg{background:#1e8a3a}.cb{background:#1f5fc4}.cp{background:#7a3fb0}
-.col{display:flex;flex-direction:column;align-items:center;gap:2px}
+.col{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:60px}
+.note{font-size:10px;color:#ffe3a8;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md p{margin:6px 0}.md ul{margin:4px 0;padding-left:18px}.md code{background:#0004;padding:0 4px;border-radius:4px}
-.cite{padding:1px 7px;font-size:12px;border-color:var(--accent);color:var(--accent)}
+.cite{padding:1px 7px;font-size:12px;border-color:var(--accent);color:var(--accent);margin:2px 2px 0 0}
 .ex{background:#0e1829;border-radius:10px;padding:8px;overflow-x:auto;margin:8px 0}
 details{border-top:1px solid var(--line);padding:7px 0}summary{cursor:pointer;font-weight:600}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:12px;width:min(720px,94vw);max-height:86vh}
+.flag{border-left:4px solid var(--line);padding:6px 8px;margin:6px 0;background:#0e1829;border-radius:6px}
+.flag.bad{border-color:var(--bad)}.flag.warn{border-color:var(--warn)}.flag.good{border-color:var(--good)}.flag.info{border-color:var(--mute)}.flag.read{border-color:#6ea8ff}
+.moments{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.moments button{text-align:left;padding:5px 8px}
+.big{font-size:22px;font-weight:800}
+.yes{border-left:4px solid var(--good)}.no{border-left:4px solid var(--bad)}
+.tag{display:inline-block;font-weight:800;font-size:12px;padding:1px 8px;border-radius:10px;margin-right:6px}
+.tag.y{background:var(--good);color:#04210f}.tag.n{background:var(--bad);color:#2b0505}
+.rule{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#132239}
 [hidden]{display:none!important}
 </style></head><body>
 <h1>Hanabi Judge</h1>
-<nav><button data-t="table" class="on">Table &amp; judge</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
+<nav><button data-t="table" class="on">Debrief a game</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
 
 <section id="table">
- <details class="panel" id="loadBox" open><summary>Paste a hanab.live game</summary>
-  <p class="mute">On hanab.live, note the game number. Open <b>hanab.live/export/NUMBER</b>, select all, copy, and paste here.</p>
-  <textarea id="paste" rows="3" placeholder='{"players":[...],"deck":[...],"actions":[...]}'></textarea>
-  <div class="row"><button class="go" id="load">Load game</button><button id="sample">Load a sample</button><span id="loadMsg" class="mute"></span></div>
- </details>
- <details class="panel" id="handBox"><summary>Or set up a hand yourself</summary>
-  <p class="mute">Newest card first. r y g b p, then the number (p = purple). Use x for unknown, * after a card that is already clued.</p>
-  <label>Alice<input type="text" id="h0" value="x x x x x"></label><label>Bob<input type="text" id="h1" value="x x x x x"></label><label>Cathy<input type="text" id="h2" value="b1 r2 b5 r3 g4"></label>
-  <label>Stacks (highest played)<input type="text" id="stk" placeholder="r1 b2"></label><label>Discards<input type="text" id="dis" placeholder="y4 g3"></label>
-  <div class="row"><select id="giver"><option value="0">Alice</option><option value="1">Bob</option><option value="2">Cathy</option></select> clues <select id="recv"><option value="0">Alice</option><option value="1">Bob</option><option value="2" selected>Cathy</option></select>
-  <select id="val"><option value="cr">red</option><option value="cy">yellow</option><option value="cg">green</option><option value="cb">blue</option><option value="cp">purple</option><option value="n1">1</option><option value="n2">2</option><option value="n3">3</option><option value="n4">4</option><option value="n5">5</option></select>
-  <button class="go" id="build">Set up</button><span id="handMsg" class="mute"></span></div>
- </details>
+ <div class="panel" id="loadBox">
+  <h2 style="margin-top:0">Load a game</h2>
+  <div class="row"><input type="text" id="gid" class="grow" placeholder="Paste a hanab.live replay link or game number"><button class="go" id="load">Load</button></div>
+  <div id="loadMsg" class="mute" style="margin-top:6px"></div>
+  <details id="recentBox"><summary>My recent games</summary>
+   <div class="row"><input type="text" id="uname" class="grow" placeholder="Your hanab.live name"><button id="recent">Show my games</button></div>
+   <div id="recentList" class="moments" style="margin-top:6px"></div>
+  </details>
+  <details id="pasteBox"><summary>Paste a game instead</summary>
+   <p class="mute">If loading by number doesn't work: open <b>hanab.live/export/NUMBER</b>, press Ctrl+A then Ctrl+C, and paste it here.</p>
+   <textarea id="paste" rows="3" placeholder='{"players":[...],"deck":[...],"actions":[...]}'></textarea>
+   <div class="row"><button id="loadPaste">Load pasted game</button><button id="sample">Try a sample game</button></div>
+  </details>
+  <details id="handBox"><summary>Or set up a hand yourself</summary>
+   <p class="mute">Newest card first. r y g b p, then the number (p = purple). Use x for unknown, * after a card that is already clued.</p>
+   <label>Alice<input type="text" id="h0" value="x x x x x"></label><label>Bob<input type="text" id="h1" value="x x x x x"></label><label>Cathy<input type="text" id="h2" value="b1 r2 b5 r3 g4"></label>
+   <label>Stacks (highest played)<input type="text" id="stk" placeholder="r1 b2"></label><label>Discards<input type="text" id="dis" placeholder="y4 g3"></label>
+   <div class="row"><select id="giver"><option value="0">Alice</option><option value="1">Bob</option><option value="2">Cathy</option></select> clues <select id="recv"><option value="0">Alice</option><option value="1">Bob</option><option value="2" selected>Cathy</option></select>
+   <select id="val"><option value="cr">red</option><option value="cy">yellow</option><option value="cg">green</option><option value="cb">blue</option><option value="cp">purple</option><option value="n1">1</option><option value="n2">2</option><option value="n3">3</option><option value="n4">4</option><option value="n5">5</option></select>
+   <button class="go" id="build">Set up</button><span id="handMsg" class="mute"></span></div>
+  </details>
+ </div>
+
  <div id="board" hidden>
-  <div class="row" id="stepper"><button id="prev">◀</button><button id="next">▶</button><select id="turn" style="flex:1;min-width:0"></select></div>
+  <div class="panel" id="summary"></div>
+  <div class="row" style="margin-bottom:8px"><label>My level <select id="level"></select></label><label><input type="checkbox" id="charms" checked> 4 Charms</label><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label></div>
+  <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button></div>
+  <div class="mute" id="shareMsg"></div>
   <div class="panel" id="state"></div>
+  <div class="panel" id="readBox"></div>
   <div class="panel">
    <h2 style="margin-top:0">Ask the judge</h2>
-   <div class="row"><label>Level <select id="level"></select></label><label><input type="checkbox" id="charms" checked> 4 Charms</label><label><input type="checkbox" id="after" checked> Show it what happened next</label></div>
-   <textarea id="q" rows="2" placeholder="Leave blank for: what did the last action mean, and what should each player do?"></textarea>
+   <div class="row"><label><input type="checkbox" id="after" checked> Include what happened next</label></div>
+   <textarea id="q" rows="2" placeholder="Leave blank for: what did the last move mean, and what should each player do?"></textarea>
    <div class="row"><button class="go" id="ask">Get a ruling</button><button id="stop" hidden>Stop</button><button id="fresh" hidden>Start over</button><span id="status" class="mute"></span></div>
+   <textarea id="copyOut" rows="5" hidden readonly></textarea>
    <div id="chat"></div>
   </div>
  </div>
 </section>
 
+<section id="levels" hidden>
+ <div class="row"><label>Level <select id="llevel"></select></label><button id="lprev">◀</button><button id="lnext">▶</button><label><input type="checkbox" id="quiz"> Quiz me (hide the answers)</label></div>
+ <p class="mute">Each rule has a YES example (the rule applies) and a NO example (looks similar, but it's something else). Tap a rule name to read the full rule with the H-Group diagrams.</p>
+ <div id="lview">Loading…</div>
+</section>
+
 <section id="demo" hidden><div class="row" id="demoPick"></div><div class="panel" id="demoView"></div></section>
 
 <section id="learn" hidden>
- <div class="row"><label>Level <select id="blevel"></select></label><input type="text" id="find" placeholder="Search rules" style="flex:1;width:auto"></div>
+ <div class="row"><label>Level <select id="blevel"></select></label><input type="text" id="find" class="grow" placeholder="Search rules"></div>
  <div class="panel" id="book">Loading rules…</div>
 </section>
 
-<p class="mute">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. Rulings are Claude's reading of them, so check the cited section. No variants yet.</p>
+<p class="mute">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. The yes and no examples, the quick reads and the flags are simplified readings of those rules (chop moves aren't tracked), so check the cited rule. No variants yet.</p>
 <dialog id="dlg"><button id="shut">Close</button><div id="dlgBody"></div></dialog>
 
 <script>
 "use strict";
 const $=id=>document.getElementById(id), S="rygbp", SN=["red","yellow","green","blue","purple"], P=["Alice","Bob","Cathy","Donald","Emily","Frank"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const code=c=>!c||c.s<0?"x":S[c.s]+c.r;
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));["table","demo","learn"].forEach(t=>$(t).hidden=t!==b.dataset.t)});
-
-/* ---------- engine ---------- */
-let game=null,pos=0,frames=[];
-const clone=o=>JSON.parse(JSON.stringify(o));
-const chopOf=h=>{for(let i=h.length-1;i>=0;i--)if(!h[i].clued)return i;return -1};
-function parseGame(text){
- const g=JSON.parse(text), names=g.players||g.playerNames;
- if(!Array.isArray(names)||!g.deck||!g.actions)throw Error("That doesn't look like an exported game.");
- const v=g.options&&(g.options.variant||g.options.variantRecipe);
- if((v&&!/^(no variant|5 suits)?$/i.test(v)&&!/^[rygbp,;: ]+$/i.test(v))||g.deck.some(c=>c.suitIndex>4)||g.deck.length>50)throw Error("This looks like a variant game. Only No Variant works so far.");
- const acts=[];
- for(const a of g.actions){
-  if(typeof a.type==="number"){ // older export
-   if(a.type===0||a.type===1)acts.push({k:a.type?"discard":"play",order:a.target});
-   else if(a.type===2||a.type===3)acts.push({k:"clue",to:a.target,color:a.type===2?a.value:null,rank:a.type===3?a.value:null});
-  }else if(a.type==="play"||a.type==="discard")acts.push({k:a.type,order:a.order??a.target});
-  else if(a.type==="clue"){const c=a.clue||{};const isC=c.type==="color";acts.push({k:"clue",to:a.receiverIndex??a.target,color:isC?(c.color??c.value):null,rank:isC?null:(c.rank??c.value)})}
- }
- return {names,deck:g.deck.map(c=>({s:c.suitIndex,r:c.rank})),acts};
-}
-function replay(g){
- const n=g.names.length,size=n<4?5:n<6?4:3;let next=0;
- const draw=()=>next<g.deck.length?{...g.deck[next],o:next++,clued:false,kc:null,kr:null}:null;
- let st={hands:g.names.map(()=>[]),stacks:[0,0,0,0,0],discards:[],clues:8,strikes:0,cur:0,last:null};
- for(let p=0;p<n;p++)for(let i=0;i<size;i++){const c=draw();if(c)st.hands[p].unshift(c)}
- const out=[clone(st)];
- g.acts.forEach((a,idx)=>{
-  const by=idx%n,who=g.names[by];st=clone(st);
-  if(a.k==="clue"){
-   const h=st.hands[a.to];if(!h)throw Error("Bad clue target at turn "+(idx+1));
-   const hit=c=>a.color!=null?c.s===a.color:c.r===a.rank,chop=chopOf(h);
-   const touched=h.map((c,i)=>hit(c)?i:-1).filter(i=>i>=0),fresh=touched.filter(i=>!h[i].clued);
-   const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
-   const what=a.color!=null?SN[a.color]:String(a.rank);
-   const before=clone(h),stacks=st.stacks.slice();
-   touched.forEach(i=>{h[i].clued=true;if(a.color!=null)h[i].kc=a.color;else h[i].kr=a.rank});
-   st.clues--;
-   st.last={by,to:a.to,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},
-    text:`${who} clues ${g.names[a.to]} ${what}, touching slot${touched.length>1?"s":""} ${touched.map(i=>i+1).join(", ")}`};
-  }else{
-   const h=st.hands[by],i=h.findIndex(c=>c.o===a.order);if(i<0)throw Error("Card not in hand at turn "+(idx+1));
-   const c=h.splice(i,1)[0];let text=`${who} ${a.k}s ${code(c)} from slot ${i+1}${c.clued?" (clued)":""}`;
-   if(a.k==="play"&&st.stacks[c.s]===c.r-1){st.stacks[c.s]++;if(c.r===5&&st.clues<8)st.clues++}
-   else{st.discards.push(code(c));if(a.k==="play"){st.strikes++;text+=" — misplay"}else st.clues=Math.min(8,st.clues+1)}
-   const d=draw();if(d)h.unshift(d);
-   st.last={by,touched:[],text};
-  }
-  st.cur=(by+1)%n;out.push(clone(st));
- });
- return out;
-}
-
-/* ---------- table ---------- */
-function cardHTML(c,extra,cls=""){
- const known=c.s>=0;
- return `<div class="col"><div class="card ${known?"c"+S[c.s]:""} ${c.clued?"clued":""} ${cls}">${known?c.r:"?"}<small>${known?SN[c.s]:""}</small></div><span class="mute">${extra||""}</span></div>`;
-}
-function render(){
- const st=frames[pos];
- const stacks=st.stacks.map((v,i)=>`<div class="card sm c${S[i]}">${v}</div>`).join("");
- let h=`<div class="row">${stacks}<span class="mute">clues ${st.clues} · strikes ${st.strikes}</span></div><p><b>${esc(st.last?st.last.text:"Start of game")}</b></p>`;
- st.hands.forEach((hand,p)=>{const ch=chopOf(hand);
-  h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>cardHTML(c,[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":""),st.last&&st.last.touched.includes(c.o)?"hit":"")).join("")+`</div>`});
- h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
- $("state").innerHTML=h;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
-}
-function show(g,f,start){
- game=g;frames=f;pos=start;resetChat();
- $("turn").innerHTML=f.map((s,i)=>`<option value="${i}">${i?esc(`${i}. ${s.last.text}`):"Start"}</option>`).join("");
- $("board").hidden=false;$("loadBox").open=false;$("handBox").open=false;render();
-}
-function loadText(t){try{const g=parseGame(t);const f=replay(g);show(g,f,Math.min(1,f.length-1));$("loadMsg").textContent=""}catch(e){$("loadMsg").textContent=e instanceof SyntaxError?"Couldn't read that. Copy the whole export page.":e.message}}
-$("load").onclick=()=>loadText($("paste").value);
-$("sample").onclick=()=>{
- const c=x=>({suitIndex:S.indexOf(x[0]),rank:+x[1]});
- const deck="y1 g3 b4 r4 p2 r1 r2 y3 g1 p4 b1 r2 b5 r3 g4 y2 g2 b2 p1 y4".split(" ").reverse();
- const hands=[["y1","g3","b4","r4","p2"],["p4","g1","y3","r2","r1"],["g4","y4","r3","b5","b1"]];
- const d=[...hands[0],...hands[1],...hands[2],"y2","g2","b2","p1"].map(c);
- loadText(JSON.stringify({players:["Alice","Bob","Cathy"],deck:d,actions:[{type:"clue",receiverIndex:2,clue:{type:"color",color:0}},{type:"play",order:9}]}));
-};
-$("prev").onclick=()=>{pos--;resetChat();render()};$("next").onclick=()=>{pos++;resetChat();render()};
-$("turn").onchange=e=>{pos=+e.target.value;resetChat();render()};
-$("build").onclick=()=>{
- try{
-  const card=t=>{const m=t.toLowerCase().match(/^(x|[rygbp][1-5])(\*?)$/);if(!m)throw Error(`I can't read "${t}".`);return{s:m[1]==="x"?-1:S.indexOf(m[1][0]),r:m[1]==="x"?0:+m[1][1],clued:!!m[2],kc:null,kr:null}};
-  const words=id=>$(id).value.trim().split(/[\s,]+/).filter(Boolean);
-  let o=0;const hands=[0,1,2].map(p=>words("h"+p).map(t=>({...card(t),o:o++})));
-  if(hands.some(h=>!h.length||h.length>5))throw Error("Each hand needs 1 to 5 cards.");
-  const stacks=[0,0,0,0,0];words("stk").map(card).forEach(c=>{if(c.s>=0)stacks[c.s]=c.r});
-  const discards=words("dis").map(t=>code(card(t)));
-  const by=+$("giver").value,to=+$("recv").value;if(by===to)throw Error("A player can't clue themselves.");
-  const v=$("val").value,color=v[0]==="c"?S.indexOf(v[1]):null,rank=v[0]==="n"?+v[1]:null,what=color!=null?SN[color]:String(rank);
-  const h=hands[to],chop=chopOf(h),touched=h.map((c,i)=>(color!=null?c.s===color:c.r===rank)?i:-1).filter(i=>i>=0);
-  if(!touched.length)throw Error(`Nothing in that hand is ${what}.`);
-  const fresh=touched.filter(i=>!h[i].clued),before=clone(h);
-  const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
-  const base={hands:clone(hands),stacks,discards,clues:8,strikes:0,cur:by,last:null};
-  const after=clone(base);touched.forEach(i=>{const c=after.hands[to][i];c.clued=true;if(color!=null)c.kc=color;else c.kr=rank});
-  after.clues=7;after.cur=(by+1)%3;
-  after.last={by,to,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},text:`${P[by]} clues ${P[to]} ${what}, touching slot ${touched.map(i=>i+1).join(", ")}`};
-  show({names:P.slice(0,3),manual:true},[base,after],1);$("handMsg").textContent="";
- }catch(e){$("handMsg").textContent=e.message}
-};
+const code=c=>!c||c.s<0?"x":S[c.s]+c.r, cn=c=>SN[c.s]+" "+c.r;
+const store={get(k,d){try{return localStorage.getItem("hj_"+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem("hj_"+k,v)}catch(e){}}};
+function tab(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["table","levels","demo","learn"].forEach(x=>$(x).hidden=x!==t);if(t==="levels")drawLevel()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 /* ---------- rules ---------- */
 let rules=null;
-const rulesReady=fetch("rules.json").then(r=>r.json()).then(r=>{rules=r;drawBook()}).catch(()=>{$("book").textContent="The rules file didn't load. Reload the page."});
+const rulesReady=fetch("rules.json").then(r=>r.json()).then(r=>{rules=r;drawBook();if(game)render()}).catch(()=>{$("book").textContent="The rules file didn't load. Reload the page."});
+function R(title,level){if(!rules)return null;return rules.find(s=>s.level===level&&s.title.startsWith(title))||rules.find(s=>s.title.startsWith(title))}
+const chip=([t,l])=>{const s=R(t,l);return s?`<button class="cite" data-rule="${s.id}">${esc(s.title)} · ${s.level?"L"+s.level:"basics"}</button>`:""};
 function inline(t){return esc(t).replace(/\[([^\]\[]+)\]\([^)]*\)/g,"$1").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^\w])_(.+?)_(?=[^\w]|$)/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>")}
 function md(text,extra){
  let out="",depth=0;
@@ -209,8 +142,6 @@ function exHTML(e){
  return h+"</div>";
 }
 const secHTML=s=>`<h2>${esc(s.title)} <span class="mute">level ${s.level||"basics"}</span></h2><div class="md">${md(s.text,i=>exHTML(s.ex[i]))}</div>`;
-for(const sel of [$("level"),$("blevel")])for(let i=1;i<=25;i++)sel.add(new Option(i,i));
-$("level").value=17;$("blevel").value=17;
 function drawBook(){
  const q=$("find").value.trim().toLowerCase(),lv=+$("blevel").value;
  const list=rules.filter(s=>q?(s.title+s.text).toLowerCase().includes(q):s.level===lv);
@@ -222,10 +153,307 @@ function openRule(id){const s=rules&&rules.find(x=>x.id===id);if(!s)return;$("dl
 $("shut").onclick=()=>$("dlg").close();
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rule]");if(b)openRule(b.dataset.rule)});
 
+/* ---------- levels ---------- */
+let levels=null;
+const levelsReady=fetch("levels.json").then(r=>r.json()).then(r=>{levels=r;if(!$("levels").hidden)drawLevel()}).catch(()=>{$("lview").textContent="The examples file didn't load. Reload the page."});
+function tokenCard(t){
+ const m=String(t).match(/^([rygbp])?([1-5])?(\*?)(!?)$/i)||[];
+ const s=m[1]?S.indexOf(m[1].toLowerCase()):-1;
+ return `<div class="card sm ${s>=0?"c"+S[s]:""} ${m[3]?"clued":""} ${m[4]?"hit":""}">${m[2]||(s>=0?"":"?")}</div>`;
+}
+function boardHTML(b){
+ if(!b)return"";
+ let h='<div class="ex">';
+ const st=String(b.stacks||"").trim();
+ h+=`<div class="row"><span class="mute">Played:</span>${st?st.split(/\s+/).map(tokenCard).join(""):'<span class="mute">nothing</span>'}</div>`;
+ for(const p of b.players||[])h+=`<div class="mute">${esc(p.name)}${p.giver?" (gives the clue)":""}</div><div class="hand">${String(p.cards||"").trim().split(/\s+/).map(tokenCard).join("")}</div>`;
+ return h+'<div class="mute">Slot 1 is on the left. Orange edge = clued. Dashed outline = the card that matters.</div></div>';
+}
+function exBox(kind,e,i){
+ if(!e)return"";
+ const quiz=$("quiz").checked;
+ return `<div class="panel ${kind==="y"?"yes":"no"}"><span class="tag ${kind}">${kind==="y"?"YES":"NO"}</span>${esc(e.text)}${boardHTML(e.board)}
+  ${quiz?`<button data-reveal="${i}${kind}">What happens?</button><p data-ans="${i}${kind}" hidden><b>${esc(e.call)}</b></p>`:`<p><b>${esc(e.call)}</b></p>`}</div>`;
+}
+function drawLevel(){
+ if(!levels){$("lview").textContent="Loading…";return}
+ const lv=+$("llevel").value;store.set("llevel",lv);
+ const list=levels.filter(x=>x.level===lv);
+ $("lview").innerHTML=list.length?list.map((x,i)=>`<div class="rule"><h3><button class="cite" data-rule="${x.id}" style="font-size:15px">${esc(x.title)}</button> ${x.unsure?'<span class="mute">(the docs are thin here, so check the rule)</span>':""}</h3>
+   <p>${esc(x.gist)}</p>${exBox("y",x.yes,i)}${exBox("n",x.no,i)}${x.watch?`<p class="mute"><b>Watch out:</b> ${esc(x.watch)}</p>`:""}</div>`).join(""):"No examples for this level yet.";
+}
+$("lview").addEventListener("click",e=>{const b=e.target.closest("[data-reveal]");if(b){const a=$("lview").querySelector(`[data-ans="${b.dataset.reveal}"]`);a.hidden=false;b.remove()}});
+$("llevel").onchange=drawLevel;$("quiz").onchange=drawLevel;
+$("lprev").onclick=()=>{const s=$("llevel");if(s.selectedIndex>0){s.selectedIndex--;drawLevel()}};
+$("lnext").onclick=()=>{const s=$("llevel");if(s.selectedIndex<s.options.length-1){s.selectedIndex++;drawLevel()}};
+
+/* ---------- engine ---------- */
+let game=null,pos=0,frames=[],moments=[];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const chopOf=h=>{for(let i=h.length-1;i>=0;i--)if(!h[i].clued)return i;return -1};
+function parseGame(text){
+ const g=JSON.parse(text), names=g.players||g.playerNames;
+ if(!Array.isArray(names)||!g.deck||!g.actions)throw Error("That doesn't look like an exported game.");
+ const o=g.options||{},v=o.variant||o.variantName||o.variantRecipe;
+ const plain=!v||/^(no variant|5 suits)$/i.test(v)||/^r[-,;: ]*y[-,;: ]*g[-,;: ]*b[-,;: ]*p$/i.test(v);
+ if(!plain||g.deck.some(c=>c.suitIndex>4)||g.deck.length>50)throw Error("This looks like a variant game. Only No Variant works so far.");
+ const acts=[];
+ for(const a of g.actions){
+  if(typeof a.type==="number"){
+   if(a.type===0||a.type===1)acts.push({k:a.type?"discard":"play",order:a.target});
+   else if(a.type===2||a.type===3)acts.push({k:"clue",to:a.target,color:a.type===2?a.value:null,rank:a.type===3?a.value:null});
+  }else if(a.type==="play"||a.type==="discard")acts.push({k:a.type,order:a.order??a.target});
+  else if(a.type==="clue"){const c=a.clue||{};const isC=c.type==="color";acts.push({k:"clue",to:a.receiverIndex??a.target,color:isC?(c.color??c.value):null,rank:isC?null:(c.rank??c.value)})}
+ }
+ const n=names.length;let size=n<4?5:n<6?4:3;if(o.oneExtraCard)size++;if(o.oneLessCard)size--;
+ return {names,deck:g.deck.map(c=>({s:c.suitIndex,r:c.rank})),acts,size,start:+(o.startingPlayer||0)||0,notes:Array.isArray(g.notes)?g.notes:null};
+}
+function replay(g){
+ const n=g.names.length;let next=0;
+ const draw=()=>next<g.deck.length?{...g.deck[next],o:next++,clued:false,kc:null,kr:null}:null;
+ let st={hands:g.names.map(()=>[]),stacks:[0,0,0,0,0],discards:[],clues:8,strikes:0,cur:g.start,last:null};
+ for(let p=0;p<n;p++)for(let i=0;i<g.size;i++){const c=draw();if(c)st.hands[p].unshift(c)}
+ const out=[clone(st)];
+ g.acts.forEach((a,idx)=>{
+  const by=(g.start+idx)%n,who=g.names[by];st=clone(st);
+  if(a.k==="clue"){
+   const h=st.hands[a.to];if(!h)throw Error("Bad clue target at turn "+(idx+1));
+   const hit=c=>a.color!=null?c.s===a.color:c.r===a.rank,chop=chopOf(h);
+   const touched=h.map((c,i)=>hit(c)?i:-1).filter(i=>i>=0),fresh=touched.filter(i=>!h[i].clued);
+   const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
+   const what=a.color!=null?SN[a.color]:String(a.rank);
+   const before=clone(h),stacks=st.stacks.slice();
+   touched.forEach(i=>{if(!h[i].clued)h[i].cluedAt=idx+1;h[i].clued=true;if(a.color!=null)h[i].kc=a.color;else h[i].kr=a.rank});
+   st.clues--;
+   st.last={kind:"clue",by,to:a.to,color:a.color,rank:a.rank,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},
+    text:`${who} clues ${g.names[a.to]} ${what}, touching slot${touched.length>1?"s":""} ${touched.map(i=>i+1).join(", ")}`};
+  }else{
+   const h=st.hands[by],i=h.findIndex(c=>c.o===a.order);if(i<0)throw Error("Card not in hand at turn "+(idx+1));
+   const chop=chopOf(h),c=h.splice(i,1)[0];let text=`${who} ${a.k}s ${code(c)} from slot ${i+1}${c.clued?" (clued)":""}`,misplay=false;
+   if(a.k==="play"&&st.stacks[c.s]===c.r-1){st.stacks[c.s]++;if(c.r===5&&st.clues<8)st.clues++}
+   else{st.discards.push(code(c));if(a.k==="play"){st.strikes++;misplay=true;text+=" and it misplays"}else st.clues=Math.min(8,st.clues+1)}
+   const d=draw();if(d)h.unshift(d);
+   st.last={kind:a.k,by,slot:i,chop,card:c,misplay,touched:[],text};
+  }
+  st.cur=(by+1)%n;out.push(clone(st));
+ });
+ return out;
+}
+
+/* ---------- analysis ---------- */
+const COP=r=>r===1?3:r===5?1:2, cc=(s,r)=>S[s]+r;
+const nDisc=(st,s,r)=>st.discards.filter(d=>d===cc(s,r)).length;
+function sMax(st,s){let m=st.stacks[s];while(m<5&&nDisc(st,s,m+1)<COP(m+1))m++;return m}
+const maxScore=st=>[0,1,2,3,4].reduce((a,s)=>a+sMax(st,s),0), score=st=>st.stacks.reduce((a,b)=>a+b,0);
+const dead=(st,c)=>c.r<=st.stacks[c.s]||c.r>sMax(st,c.s);
+const crit=(st,c)=>!dead(st,c)&&COP(c.r)-nDisc(st,c.s,c.r)===1;
+const fpos=(h,used)=>h.findIndex(c=>!c.clued&&!(used&&used.has(c.o)));
+const lvl=()=>+$("level").value, nm=i=>game.names[i];
+function cluedHolder(st,c){for(let p=0;p<st.hands.length;p++){const i=st.hands[p].findIndex(x=>x.o!==c.o&&x.clued&&x.s===c.s&&x.r===c.r);if(i>=0)return {p,i}}return null}
+function readClue(b,L,idx){
+ const out={flags:[]},lv=lvl(),n=b.hands.length,{by,to}=L,h=b.hands[to],I=L.info,what=I.what;
+ const ids=[];b.hands.forEach(hh=>hh.forEach(c=>{if(c.clued)ids.push(cc(c.s,c.r))}));
+ for(const i of I.fresh){const c=h[i],id=cc(c.s,c.r);
+  if(dead(b,c))out.flags.push({sev:"warn",icon:"🤚",title:"Touched trash",text:`The ${what} clue also touched ${cn(c)} in slot ${i+1}, which ${c.r<=b.stacks[c.s]?"is already played":"can't be played any more"}.`,rules:[["Good Touch Principle",1]]});
+  else if(ids.includes(id)){const w=cluedHolder(b,c);out.flags.push({sev:"warn",icon:"🤚",title:"Touched a duplicate",text:`The ${what} clue touched ${cn(c)} in slot ${i+1}, but ${w?`${nm(w.p)} already has a clued ${cn(c)}`:"another copy was touched by the same clue"}.`,rules:[["Good Touch Principle",1]]})}
+  ids.push(id);
+ }
+ if(!I.fresh.length){
+  out.read={text:`Every card it touched was already clued, so it adds no new card. That's usually a Tempo Clue (it tells ${nm(to)} to play)${lv>=3?", or a Fix Clue":""}.`,rules:[lv>=6?["The Tempo Clue",6]:["Tempo Clues",0]].concat(lv>=3?[["The Fix Clue",3]]:[])};return out;
+ }
+ const f=h[I.focus],slot=`slot ${I.focus+1}${I.focus===I.chop?" (the chop)":""}`;
+ if(dead(b,f)){out.read={text:`The focus, ${slot}, is ${cn(f)}, which is trash. Usually a mistake${lv>=4?", unless it was a deliberate Trash Chop Move":""}.`,rules:[["Clue Focus",1]].concat(lv>=4?[["The Trash Chop Move",4]]:[])};return out}
+ if(b.stacks[f.s]===f.r-1){out.read={text:`Play clue. The focus is ${slot}: ${cn(f)}, playable right now.`,rules:[["Clue Focus",1],["The Definition of Playable",1]]};return out}
+ if(I.focus===I.chop&&(f.r===5||crit(b,f)||(f.r===2&&L.rank===2))){
+  const kind=f.r===5?"a 5 Save":f.r===2&&!crit(b,f)?"a 2 Save":"a critical save (last copy)";
+  out.read={text:`Save clue. ${nm(to)}'s chop was ${cn(f)}, so this is ${kind}.${f.r===5&&L.color!=null?" 5's are normally saved with a number 5 clue.":""}`,rules:[f.r===5?["The 5 Save",1]:f.r===2&&!crit(b,f)?["The 2 Save",1]:["Save Clues",1],["Save Principle",1]]};return out;
+ }
+ if(L.rank===5&&f.r===5&&I.focus!==I.chop){out.read={text:`A number 5 clue on a 5 that isn't on the chop isn't a play clue: it's a 5 Stall${lv>=19?". In the low score phase it's a 5 Pull, so the card just right of the 5 gets played":""}.`,rules:[["The 5 Stall",2]].concat(lv>=19?[["The 5 Pull",19]]:[])};return out}
+ const order=[];for(let k=1;k<n;k++)order.push((by+k)%n);
+ const used=new Set(),chain=[];
+ for(let k=b.stacks[f.s]+1;k<f.r;k++){
+  let found=null;
+  for(const p of [...order,by]){const i=b.hands[p].findIndex(c=>c.clued&&c.s===f.s&&c.r===k&&!used.has(c.o));if(i>=0){found={type:p===to?"self-prompt":"prompt",p,i};break}}
+  if(!found)for(const p of order){if(p===to)continue;const i=fpos(b.hands[p],used);if(i>=0&&b.hands[p][i].s===f.s&&b.hands[p][i].r===k){found={type:"finesse",p,i};break}}
+  if(!found){const i=fpos(h,used);if(i>=0&&i!==I.focus&&h[i].s===f.s&&h[i].r===k)found={type:"self-finesse",p:to,i}}
+  if(found){used.add(b.hands[found.p][found.i].o);chain.push({k,...found})}else chain.push({k,type:"missing"});
+ }
+ const desc=x=>({prompt:`already clued in ${nm(x.p)}'s slot ${x.i+1}`,"self-prompt":`clued in ${nm(x.p)}'s own slot ${x.i+1}`,finesse:`finesse: ${nm(x.p)}'s finesse position, slot ${x.i+1}`,"self-finesse":`self-finesse: ${nm(x.p)}'s own slot ${x.i+1}`})[x.type];
+ const missing=chain.filter(x=>x.type==="missing");
+ if(!missing.length){
+  const types=new Set(chain.map(x=>x.type)),blind=chain.filter(x=>/finesse/.test(x.type)).length;
+  let text=`Delayed play clue on ${cn(f)} (${slot}). It needs ${chain.map(x=>`${cn({s:f.s,r:x.k})} (${desc(x)})`).join(", ")}.`;
+  const r=[["Clue Focus",1]];
+  if(types.has("prompt")||types.has("self-prompt"))r.push(["The Prompt",1]);
+  if(types.has("finesse"))r.push(blind>1?["The Double Finesse",2]:["The Finesse",1]);
+  if(types.has("self-finesse"))r.push(["The Self-Finesse",2]);
+  if((types.has("prompt")||types.has("self-prompt"))&&blind)r.push(["The Prompt + Finesse",2]);
+  if(blind>=3&&lv>=16){text+=` That's ${blind} blind-plays, which is a lot for a finesse. At your level, check Ejections${lv>=23&&$("charms").checked?" and the 4 Charm":""}.`;r.push(["Ejections",16]);if(lv>=23&&$("charms").checked)r.push(["The 4 Charm",23])}
+  out.read={text,rules:r};return out;
+ }
+ const nx=frames[idx+1]&&frames[idx+1].last,nb=(by+1)%n,bf=nb!==to?fpos(b.hands[nb]):-1;
+ if(lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf&&nx.card.s!==f.s){
+  out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see, and ${nm(nb)} blind-played ${cn(nx.card)} from their finesse position next. That fits a Bluff${f.r===3&&L.rank===3&&lv>=13?" (a 3 Bluff)":""}: ${nm(to)} should treat the clued card as one away, not playable. It could also be the start of a Layered Finesse.`,rules:[["The Bluff",11]].concat(f.r===3&&lv>=13?[["The 3 Bluff",13]]:[]).concat([["The Layered Finesse",5]])};return out;
+ }
+ if(I.focus===I.chop){out.read={text:`The focus is the chop card, ${cn(f)}, but it isn't playable and doesn't need saving. Worth asking ${nm(by)} what they meant.`,rules:[["Save Clues",1],["Clue Focus",1]]};return out}
+ out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see (missing ${missing.map(x=>cn({s:f.s,r:x.k})).join(", ")}). It could be a Layered Finesse${lv>=11?", a Bluff":""} or a mis-clue. Worth asking ${nm(by)} what they meant.`,rules:[["The Layered Finesse",5]].concat(lv>=11?[["The Bluff",11]]:[])};
+ return out;
+}
+function analyze(idx){
+ const b=frames[idx-1],a=frames[idx],L=a.last,out={flags:[]};
+ if(L.kind==="clue"){const r=readClue(b,L,idx);out.read=r.read;out.flags=r.flags;return out}
+ const c=L.card,by=L.by;
+ if(L.kind==="play"){
+  if(L.misplay){
+   let t=c.clued?`${nm(by)} played ${cn(c)} from slot ${L.slot+1} and it misplayed. It was clued${c.kc!=null?" "+SN[c.kc]:""}${c.kr!=null?" "+c.kr:""}${c.cluedAt?` at turn ${c.cluedAt}`:""}, so it's worth asking what they thought it was.`:`${nm(by)} blind-played ${cn(c)} from slot ${L.slot+1} and it misplayed. They were probably reacting to a clue they read as a finesse or a bluff.`;
+   if(crit(b,c))t+=` It was the last ${cn(c)}, so the best score possible is now ${maxScore(a)}.`;
+   out.flags.push({sev:"bad",icon:"💥",title:"Misplay",text:t,rules:(c.clued?[["Clue Focus",1]]:[["The Finesse",1],["Finesse Position",1]]).concat([["What to Do After a Strike",2]])});
+  }else if(!c.clued)out.flags.push({sev:"good",icon:"✨",title:"Blind-play",text:`${nm(by)} blind-played ${cn(c)} from slot ${L.slot+1}. Nice read.`,rules:[["Finessed Cards",1]]});
+  return out;
+ }
+ const pb=idx>=2?frames[idx-1].last.by:null,pc=idx>=2?frames[idx-2].clues:0;
+ const could=pb!=null&&pb!==by&&pc>0?` ${nm(pb)} went just before with ${pc} clue${pc>1?"s":""} and could have saved it.`:"";
+ if(c.clued){
+  if(!dead(b,c)&&!cluedHolder(b,c))out.flags.push({sev:"warn",icon:"🗑️",title:"Discarded a clued card",text:`${nm(by)} discarded ${cn(c)}, a clued card that was still needed${crit(b,c)?` (the last copy, so the best score is now ${maxScore(a)})`:""}.`,rules:[["Good Touch Principle",1],["The Sarcastic Discard",3]]});
+ }else if(crit(b,c)){
+  out.flags.push({sev:"bad",icon:"🆘",title:"Lost a critical card",text:`${nm(by)} discarded ${cn(c)} from ${L.slot===L.chop?"the chop":"slot "+(L.slot+1)}. It was the last copy, so the best score possible is now ${maxScore(a)}.${could}`,rules:[["Save Principle",1]].concat(c.r===5?[["The 5 Save",1]]:[]).concat([["Check Team Chops",0]])});
+ }else if(c.r===2&&!dead(b,c)&&L.slot===L.chop&&could&&!b.hands.some((hh,p)=>p!==by&&hh.some(x=>x.s===c.s&&x.r===2))){
+  out.flags.push({sev:"info",icon:"2️⃣",title:"A 2 left the chop",text:`${nm(by)} discarded ${cn(c)} from the chop. The other copy is still out there, but a 2 Save would have kept it.${could}`,rules:[["The 2 Save",1]]});
+ }else if(L.chop>=0&&L.slot!==L.chop){
+  out.flags.push({sev:"info",icon:"↩️",title:"Discarded off the chop",text:`${nm(by)} discarded slot ${L.slot+1}, not their chop (slot ${L.chop+1}). Fine if a chop move or another convention moved it; I don't track those.`,rules:[["The Chop",1]]});
+ }
+ return out;
+}
+function analyzeAll(){
+ moments=[];
+ if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
+ for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info")moments.push({i,...f})})}
+}
+
+/* ---------- table ---------- */
+function cardHTML(c,extra,cls="",note=""){
+ const known=c.s>=0;
+ return `<div class="col"><div class="card ${known?"c"+S[c.s]:""} ${c.clued?"clued":""} ${cls}">${known?c.r:"?"}<small>${known?SN[c.s]:""}</small></div><span class="mute">${extra||""}</span>${note?`<span class="note" title="${esc(note)}">📝${esc(note)}</span>`:""}</div>`;
+}
+function hiddenCard(c,extra,cls,note){return cardHTML({s:-1,clued:c.clued},extra,cls,note).replace('class="card ',`class="card ${c.kc!=null?"c"+S[c.kc]:""} `).replace(">?<",`>${c.kr??"?"}<`)}
+function summaryHTML(){
+ if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
+ const end=frames[frames.length-1],sc=score(end),strike=end.strikes>=3;
+ const cnt=k=>moments.filter(m=>m.sev===k).length;
+ let h=`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
+ h+=`<p class="mute">💥 ${cnt("bad")} big problems · 🤚 ${cnt("warn")} worth a look · ✨ ${cnt("good")} nice blind-plays. Tap one to jump there.</p>`;
+ h+=`<div class="moments">${moments.map(m=>`<button data-jump="${m.i}">${m.icon} <b>Turn ${m.i}</b> · ${esc(m.title)}: ${esc(m.text.split(". ")[0])}</button>`).join("")||'<span class="mute">Nothing flagged. Clean game!</span>'}</div>`;
+ return h;
+}
+function render(){
+ if(rules&&!game.analyzed){analyzeAll();game.analyzed=true;$("summary").innerHTML=summaryHTML()}
+ const st=frames[pos],hide=$("hideOwn").checked;
+ const stacks=st.stacks.map((v,i)=>`<div class="card sm c${S[i]}">${v}</div>`).join("");
+ let h=`<div class="row">${stacks}<span class="mute">clues ${st.clues} · strikes ${st.strikes}${game.manual?"":` · best possible ${maxScore(st)}`}</span></div><p><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
+ st.hands.forEach((hand,p)=>{const ch=chopOf(hand),own=hide&&p===st.cur;
+  h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
+   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":""),cls=st.last&&st.last.touched.includes(c.o)?"hit":"",note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
+   return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
+ h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. 📝 = that player's note. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
+ $("state").innerHTML=h;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
+ $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
+ const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
+ if(!pos)r+=`<p class="mute">Step forward with ▶ or the right arrow key. ⏭ jumps to the next flagged moment.</p>`;
+ else if(!an)r+=`<p class="mute">Loading the rules…</p>`;
+ else{
+  if(an.read)r+=`<div class="flag read"><b>🔎 Quick read:</b> ${esc(an.read.text)}<div>${an.read.rules.map(chip).join("")}</div></div>`;
+  for(const f of an.flags)r+=`<div class="flag ${f.sev}"><b>${f.icon} ${esc(f.title)}:</b> ${esc(f.text)}<div>${(f.rules||[]).map(chip).join("")}</div></div>`;
+  if(!an.read&&!an.flags.length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
+ }
+ $("readBox").innerHTML=r;
+ if(game.id){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
+}
+function go(p){pos=Math.max(0,Math.min(frames.length-1,p));resetChat();render()}
+function show(g,f,start){
+ game=g;frames=f;resetChat();moments=[];
+ $("turn").innerHTML=f.map((s,i)=>`<option value="${i}">${i?esc(`${i}. ${s.last.text}`):"Start"}</option>`).join("");
+ $("board").hidden=false;$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
+ $("summary").innerHTML=summaryHTML();pos=Math.max(0,Math.min(f.length-1,start));render();
+ $("summary").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function loadText(t,id,turn){
+ try{const g=parseGame(t);g.id=id||null;const f=replay(g);show(g,f,turn??0);$("loadMsg").textContent="";return true}
+ catch(e){$("loadMsg").textContent=e instanceof SyntaxError?"Couldn't read that. Copy the whole export page.":e.message;return false}
+}
+function gameIdFrom(t){
+ t=t.trim();
+ const m=t.match(/(?:replay|shared-replay|export|game)\/(\d+)/i)||t.match(/^#?(\d+)$/)||t.match(/(\d{4,})/);
+ return m?m[1]:null;
+}
+async function loadId(id,turn){
+ $("loadMsg").textContent=`Loading game ${id} from hanab.live…`;
+ let r;
+ try{r=await fetch(`https://hanab.live/export/${encodeURIComponent(id)}`)}catch(e){r=null}
+ if(r&&r.ok){loadText(await r.text(),id,turn);return}
+ if(r&&(r.status===404||r.status===400)){$("loadMsg").textContent=`hanab.live has no game ${id}. Check the number.`;return}
+ $("loadMsg").innerHTML=`I couldn't fetch game ${esc(id)} from here. <a href="https://hanab.live/export/${encodeURIComponent(id)}" target="_blank" rel="noopener">Open it on hanab.live</a>, press Ctrl+A then Ctrl+C, and paste it under "Paste a game instead".`;
+ $("pasteBox").open=true;
+}
+$("load").onclick=()=>{const t=$("gid").value;if(t.trim().startsWith("{")){loadText(t);return}const id=gameIdFrom(t);if(!id){$("loadMsg").textContent="Paste a hanab.live link (like hanab.live/replay/1234567) or just the game number.";return}loadId(id,0)};
+$("gid").onkeydown=e=>{if(e.key==="Enter")$("load").click()};
+$("loadPaste").onclick=()=>{const t=$("paste").value,m=t.match(/"(?:databaseID|id)"\s*:\s*(\d+)/);loadText(t,m?m[1]:null)};
+$("uname").value=store.get("uname","");
+$("recent").onclick=async()=>{
+ const u=$("uname").value.trim();if(!u)return;store.set("uname",u);$("recentList").innerHTML='<span class="mute">Looking…</span>';
+ try{
+  const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);
+  const j=await r.json(),list=(j.games||j.rows||[]).slice(0,20);
+  $("recentList").innerHTML=list.map(g=>{const v=g.variantName||g.variant||"No Variant",ok=v==="No Variant",d=new Date(g.finishedAt||g.datetimeFinished||0),pl=Array.isArray(g.playerNames)?g.playerNames.join(", "):String(g.users||"");
+   return `<button data-gid="${esc(g.gameId??g.id)}" ${ok?"":"disabled"}>${isNaN(d)?"":d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "}${esc(pl)} · ${esc(g.score)}/${esc(g.maxScore||25)}${ok?"":" · "+esc(v)+" (not supported yet)"}</button>`}).join("")||'<span class="mute">No games found for that name.</span>';
+ }catch(e){$("recentList").innerHTML=`<span class="mute">I couldn't fetch the list from here. <a href="https://hanab.live/history/${encodeURIComponent(u)}" target="_blank" rel="noopener">See your games on hanab.live</a> and paste a game number above.</span>`}
+};
+$("recentList").onclick=e=>{const b=e.target.closest("[data-gid]");if(b){$("gid").value=b.dataset.gid;loadId(b.dataset.gid,0)}};
+$("sample").onclick=()=>{
+ const c=x=>({suitIndex:S.indexOf(x[0]),rank:+x[1]});
+ const slots=[["g3","b4","p2","g4","y5"],["r1","y3","b2","p4","g2"],["b1","r2","y4","b5","p3"]];
+ const d=[...slots.flatMap(h=>h.slice().reverse()),..."r3 y2 g1 p1 y1 b3 g5 r5 p5 b2".split(" ")].map(c);
+ const A=[{type:"clue",receiverIndex:2,clue:{type:"color",color:0}},{type:"play",order:9},{type:"play",order:13},{type:"discard",order:0},
+  {type:"clue",receiverIndex:2,clue:{type:"rank",rank:1}},{type:"play",order:14},{type:"play",order:4}];
+ loadText(JSON.stringify({players:["Alice","Bob","Cathy"],deck:d,actions:A}),null,0);
+};
+$("prev").onclick=()=>go(pos-1);$("next").onclick=()=>go(pos+1);
+$("prevF").onclick=()=>{const m=moments.filter(m=>m.i<pos).pop();if(m)go(m.i)};
+$("nextF").onclick=()=>{const m=moments.find(m=>m.i>pos);if(m)go(m.i)};
+$("turn").onchange=e=>go(+e.target.value);
+$("summary").onclick=e=>{const b=e.target.closest("[data-jump]");if(b)go(+b.dataset.jump)};
+$("hideOwn").onchange=()=>game&&render();
+document.addEventListener("keydown",e=>{if(!game||$("board").hidden||$("table").hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")go(pos+1);if(e.key==="ArrowLeft")go(pos-1)});
+$("share").onclick=async()=>{
+ if(!game||!game.id){$("shareMsg").textContent="Links work for games loaded from hanab.live.";return}
+ const url=`https://gdrutz-blip.github.io/hanabi/?game=${encodeURIComponent(game.id)}&t=${pos}`;
+ try{await navigator.clipboard.writeText(url);$("shareMsg").textContent="Copied. Paste it in Discord and it opens at this turn."}catch(e){$("shareMsg").textContent=url}
+};
+$("build").onclick=()=>{
+ try{
+  const card=t=>{const m=t.toLowerCase().match(/^(x|[rygbp][1-5])(\*?)$/);if(!m)throw Error(`I can't read "${t}".`);return{s:m[1]==="x"?-1:S.indexOf(m[1][0]),r:m[1]==="x"?0:+m[1][1],clued:!!m[2],kc:null,kr:null}};
+  const wds=id=>$(id).value.trim().split(/[\s,]+/).filter(Boolean);
+  let o=0;const hands=[0,1,2].map(p=>wds("h"+p).map(t=>({...card(t),o:o++})));
+  if(hands.some(h=>!h.length||h.length>5))throw Error("Each hand needs 1 to 5 cards.");
+  const stacks=[0,0,0,0,0];wds("stk").map(card).forEach(c=>{if(c.s>=0)stacks[c.s]=c.r});
+  const discards=wds("dis").map(t=>code(card(t)));
+  const by=+$("giver").value,to=+$("recv").value;if(by===to)throw Error("A player can't clue themselves.");
+  const v=$("val").value,color=v[0]==="c"?S.indexOf(v[1]):null,rank=v[0]==="n"?+v[1]:null,what=color!=null?SN[color]:String(rank);
+  const h=hands[to],chop=chopOf(h),touched=h.map((c,i)=>(color!=null?c.s===color:c.r===rank)?i:-1).filter(i=>i>=0);
+  if(!touched.length)throw Error(`Nothing in that hand is ${what}.`);
+  const fresh=touched.filter(i=>!h[i].clued),before=clone(h);
+  const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
+  const base={hands:clone(hands),stacks,discards,clues:8,strikes:0,cur:by,last:null};
+  const after=clone(base);touched.forEach(i=>{const c=after.hands[to][i];c.clued=true;if(color!=null)c.kc=color;else c.kr=rank});
+  after.clues=7;after.cur=(by+1)%3;
+  after.last={kind:"clue",by,to,color,rank,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},text:`${P[by]} clues ${P[to]} ${what}, touching slot ${touched.map(i=>i+1).join(", ")}`};
+  show({names:P.slice(0,3),manual:true},[base,after],1);$("handMsg").textContent="";
+ }catch(e){$("handMsg").textContent=e.message}
+};
+
 /* ---------- judge ---------- */
 const sampleP=window.claude?window.claude.use("sample"):Promise.resolve(null);
 let turns=[],ctl=null;
-function resetChat(){ctl?.abort();turns=[];$("chat").innerHTML="";$("status").textContent="";$("fresh").hidden=true}
+function resetChat(){ctl?.abort();turns=[];$("chat").innerHTML="";$("status").textContent="";$("fresh").hidden=true;$("copyOut").hidden=true}
 $("fresh").onclick=resetChat;$("stop").onclick=()=>ctl?.abort();
 const handLine=h=>h.map((c,i)=>`${i+1}:${code(c)}${c.clued?`(clued${c.kc!=null?" "+SN[c.kc]:""}${c.kr!=null?" "+c.kr:""})`:""}`).join("  ");
 function describe(){
@@ -238,28 +466,41 @@ function describe(){
  t+=`Next to act: ${game.names[st.cur]}\n`;
  if(L)t+=`\nMost recent action: ${L.text}\n`;
  if(L&&L.info){const i=L.info;t+=`Computed facts about that clue (ignores chop moves): hand before the clue: ${handLine(i.before)}. Chop before the clue: ${i.chop<0?"none":"slot "+(i.chop+1)}. Newly touched slots: ${i.fresh.map(x=>x+1).join(",")||"none"}. Default focus: slot ${i.focus+1} = ${code(i.before[i.focus])}. Stacks at the time: ${i.stacks.map((v,k)=>S[k]+v).join(" ")}.\n`}
+ if(st.an){if(st.an.read)t+=`Simple automatic read (may be wrong): ${st.an.read.text}\n`;st.an.flags.forEach(f=>t+=`Automatic flag (may be wrong): ${f.title}: ${f.text}\n`)}
  if($("after").checked&&frames.length>pos+1)t+="\nWhat actually happened next (may include mistakes; do not treat as correct):\n"+frames.slice(pos+1,pos+4).map((s,i)=>`${pos+i+1}. ${s.last.text}`).join("\n")+"\n";
  return t;
 }
 const allowed=()=>rules.filter(s=>s.level<=+$("level").value||($("charms").checked&&s.level===23&&/charm/i.test(s.title)));
 function bubble(cls,html){const d=document.createElement("div");d.className="md panel";d.innerHTML=html;$("chat").append(d);return d}
 function answerHTML(t){return md(t).replace(/\{(s\d+)\}/g,(m,id)=>{const s=rules.find(x=>x.id===id);return s?`<button class="cite" data-rule="${id}">${esc(s.title)} · L${s.level}</button>`:""})}
+function copyPrompt(q){
+ const st=frames[pos],ids=new Set();
+ if(st.an){(st.an.read?st.an.read.rules:[]).concat(...st.an.flags.map(f=>f.rules||[])).forEach(x=>{const s=R(x[0],x[1]);if(s)ids.add(s.id)})}
+ let text="",used=0;
+ for(const id of ids){const s=rules.find(x=>x.id===id),block=`\n=== ${s.title} (level ${s.level}) ===\n${s.text.replace(/\[\[EX\d+\]\]/g,"")}\n`;if(used+block.length>30000)continue;text+=block;used+=block.length}
+ return `You are a careful Hanabi judge for friends debriefing a hanab.live game with H-Group conventions (hanabi.github.io) up to level ${$("level").value}${$("charms").checked?", plus 4 Charms":""}. Rule from those conventions and name the rules you use. Before calling anything a finesse, rule out the other readings at this level (bluff, 3 bluff, double bluff, ejection, discharge, charm). Answer compactly under these headings: Rules in play; Possible readings (why each is in or out); My call (what each player should have done, with confidence high, medium or low).\n\nQUESTION\n${q}\n\nSITUATION\n${describe()}${text?`\nRULE SECTIONS (quoted from the H-Group docs, CC BY-SA 4.0)\n${text}`:""}`;
+}
 $("ask").onclick=async()=>{
  const q=$("q").value.trim()||(turns.length?"":"What did the most recent action mean, and what should each player do?");
  if(!q)return;
- $("ask").disabled=true;$("status").textContent="Finding the rules…";
+ await rulesReady;
  const sample=await sampleP;
- if(!sample){$("status").textContent="Rulings only work in your private Claude copy of this page.";$("ask").disabled=false;return}
+ if(!sample){
+  const p=copyPrompt(q);$("copyOut").value=p;
+  try{await navigator.clipboard.writeText(p);$("status").textContent="Copied. Paste it into a Claude chat for a ruling.";$("copyOut").hidden=true}
+  catch(e){$("copyOut").hidden=false;$("copyOut").select();$("status").textContent="Copy this and paste it into a Claude chat:"}
+  return;
+ }
+ $("ask").disabled=true;$("status").textContent="Finding the rules…";
  ctl=new AbortController();$("stop").hidden=false;const my=ctl;let box;
  try{
-  await rulesReady;
   if(!turns.length){
    const pool=allowed();
-   const ids=await sample.json(`You pick which sections of the Hanabi H-Group convention book are needed to judge a situation. Think about EVERY reading that could apply (save, play, prompt, finesse types, chop moves, bluffs, 3 bluff, double bluff, ejections, discharges, charms, tempo, stalls, dupe techniques). Reply with only a JSON array of up to 18 section ids.\n\nSITUATION\n${describe()}\nQUESTION: ${q}\n\nSECTIONS\n${pool.map(s=>`${s.id} L${s.level} ${s.title}`).join("\n")}`,{signal:my.signal,modelTier:"default"});
+   const ids=await sample.json(`You pick which sections of the Hanabi H-Group convention book are needed to judge a situation. Think about EVERY reading that could apply (save, play, prompt, finesse types, chop moves, bluffs, 3 bluff, double bluff, ejections, discharges, charms, tempo, stalls, dupe techniques). Reply with only a JSON array of up to 18 section ids.\n\nSITUATION\n${describe()}\nQUESTION: ${q}\n\nSECTIONS (id, level, title)\n${pool.map(s=>`${s.id} L${s.level} ${s.title}`).join("\n")}`,{signal:my.signal});
    const chosen=(Array.isArray(ids)?ids:[]).map(id=>pool.find(s=>s.id===id)).filter(Boolean);
    let text="",used=0;
    for(const s of chosen){const block=`\n=== {${s.id}} L${s.level} ${s.title} ===\n${s.text.replace(/\[\[EX\d+\]\]/g,"")}\n`;if(used+block.length>110000)continue;text+=block;used+=block.length}
-   turns=[{role:"user",content:`You are a careful Hanabi judge for friends debriefing with H-Group conventions up to level ${$("level").value}${$("charms").checked?", plus 4 Charms":""}. Rule only from the sections provided; if they don't settle something, say so. Before calling anything a finesse, rule out the other readings at this level (bluff, 3 bluff, double bluff, ejection, discharge, charm). Judge each player's action using only what that player could see. Count blind-plays carefully and check every card against the stacks.
+   turns=[{role:"user",content:`You are a careful Hanabi judge for friends debriefing with H-Group conventions up to level ${$("level").value}${$("charms").checked?", plus 4 Charms":""}. Rule only from the sections provided; if they don't settle something, say so. Before calling anything a finesse, rule out the other readings at this level (bluff, 3 bluff, double bluff, ejection, discharge, charm).
 Answer compactly under these bold headings: Rules in play; Possible readings (say why each is in or out); Unclear points; My call (what each player should do, with confidence high, medium or low). Cite a section by writing its tag exactly, like {s12}.
 
 SITUATION
@@ -279,6 +520,7 @@ ${text}`}];
  }
  $("ask").disabled=false;$("stop").hidden=true;
 };
+if(!window.claude)$("ask").textContent="Copy question for Claude";
 
 /* ---------- demos ---------- */
 const X="x x x x x";
@@ -313,4 +555,12 @@ function drawDemo(done,msg){
 $("demoPick").innerHTML=DEMOS.map((d,i)=>`<button data-d="${i}">${d.name}</button>`).join("");
 $("demoPick").onclick=e=>{if(e.target.dataset.d){demo=+e.target.dataset.d;tries=0;drawDemo()}};
 drawDemo();
+
+/* ---------- start ---------- */
+for(const sel of [$("level"),$("blevel"),$("llevel")])for(let i=1;i<=25;i++)sel.add(new Option(i,i));
+const myLevel=store.get("level","17");$("level").value=myLevel;$("blevel").value=myLevel;$("llevel").value=store.get("llevel",myLevel);
+$("charms").checked=store.get("charms","1")==="1";
+$("level").onchange=()=>{store.set("level",$("level").value);if(game){game.analyzed=false;render()}};
+$("charms").onchange=()=>{store.set("charms",$("charms").checked?"1":"0");if(game){game.analyzed=false;render()}};
+(()=>{const q=new URLSearchParams(location.search),id=q.get("game");if(id&&/^\d+$/.test(id)){$("gid").value=id;loadId(id,+(q.get("t")||0))}if(q.get("tab"))tab(q.get("tab"))})();
 </script></body></html>
