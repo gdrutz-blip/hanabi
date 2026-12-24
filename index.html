@@ -35,9 +35,11 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .tag.y{background:var(--good);color:#04210f}.tag.n{background:var(--bad);color:#2b0505}
 .rule{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#132239}
 [hidden]{display:none!important}
+.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
 </style></head><body>
 <h1>Hanabi Judge</h1>
 <nav><button data-t="table" class="on">Debrief a game</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
+<div class="row mybar"><label>My level <select id="level"></select></label><label><input type="checkbox" id="charms" checked> 4 Charms</label><span class="mute" id="levelNote"></span></div>
 
 <section id="table">
  <div class="panel" id="loadBox">
@@ -65,7 +67,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 
  <div id="board" hidden>
   <div class="panel" id="summary"></div>
-  <div class="row" style="margin-bottom:8px"><label>My level <select id="level"></select></label><label><input type="checkbox" id="charms" checked> 4 Charms</label><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label></div>
+  <div class="row" style="margin-bottom:8px"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label></div>
   <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button></div>
   <div class="mute" id="shareMsg"></div>
   <div class="panel" id="state"></div>
@@ -111,7 +113,10 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t
 let rules=null;
 const rulesReady=fetch("rules.json").then(r=>r.json()).then(r=>{rules=r;drawBook();if(game)render()}).catch(()=>{$("book").textContent="The rules file didn't load. Reload the page."});
 function R(title,level){if(!rules)return null;return rules.find(s=>s.level===level&&s.title.startsWith(title))||rules.find(s=>s.title.startsWith(title))}
-const chip=([t,l])=>{const s=R(t,l);return s?`<button class="cite" data-rule="${s.id}">${esc(s.title)} · ${s.level?"L"+s.level:"basics"}</button>`:""};
+const ML=()=>+$("level").value, okLv=(l,t="")=>l<=ML()||($("charms").checked&&l===23&&/charm/i.test(t)), okSec=s=>s&&okLv(s.level,s.title);
+let showAhead=false;
+const aheadBtn=n=>n?`<p><button data-ahead>${showAhead?"Hide":"Show"} ${n} from levels above ${ML()}</button></p>`:"";
+const chip=([t,l])=>{const s=R(t,l);return s&&okSec(s)?`<button class="cite" data-rule="${s.id}">${esc(s.title)} · ${s.level?"L"+s.level:"basics"}</button>`:""};
 function inline(t){return esc(t).replace(/\[([^\]\[]+)\]\([^)]*\)/g,"$1").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^\w])_(.+?)_(?=[^\w]|$)/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>")}
 function md(text,extra){
  let out="",depth=0;
@@ -145,8 +150,10 @@ function exHTML(e){
 const secHTML=s=>`<h2>${esc(s.title)} <span class="mute">level ${s.level||"basics"}</span></h2><div class="md">${md(s.text,i=>exHTML(s.ex[i]))}</div>`;
 function drawBook(){
  const q=$("find").value.trim().toLowerCase(),lv=+$("blevel").value;
- const list=rules.filter(s=>q?(s.title+s.text).toLowerCase().includes(q):s.level===lv);
- $("book").innerHTML=list.slice(0,60).map(s=>`<details data-id="${s.id}"><summary>${esc(s.title)} <span class="mute">${s.level?"L"+s.level:"basics"}</span></summary><div></div></details>`).join("")||"No matches.";
+ let list=rules.filter(s=>q?(s.title+s.text).toLowerCase().includes(q):s.level===lv),hid=0;
+ if(q){hid=list.filter(s=>!okSec(s)).length;if(!showAhead)list=list.filter(okSec)}
+ const head=(!q&&lv>ML()?`<p class="mute">Level ${lv} is above your level (${ML()}). Here it is anyway, for looking ahead.</p>`:"");
+ $("book").innerHTML=head+list.slice(0,60).map(s=>`<details data-id="${s.id}"><summary>${esc(s.title)} <span class="mute">${s.level?"L"+s.level:"basics"}${okSec(s)?"":" · above your level"}</span></summary><div></div></details>`).join("")+(q?aheadBtn(hid):"")||"No matches.";
  $("book").querySelectorAll("details").forEach(d=>d.ontoggle=()=>{if(d.open)d.lastChild.innerHTML=secHTML(rules.find(s=>s.id===d.dataset.id))});
 }
 $("blevel").onchange=()=>rules&&drawBook();$("find").oninput=()=>rules&&drawBook();
@@ -184,12 +191,15 @@ function drawLevel(){
   list=levels.filter(hit).sort((a,b)=>(a.level===lv?-1:0)-(b.level===lv?-1:0)||a.level-b.level);
   if(!list.length){loose=true;list=levels.filter(x=>ws.some(w=>(x.title+" "+x.gist+" "+(x.yes?.text||"")+" "+(x.no?.text||"")).toLowerCase().includes(w))).slice(0,15)}}
  else list=levels.filter(x=>x.level===lv);
- const head=q&&loose&&list.length?`<p class="mute">No rule is called "${esc(q)}". These mention some of those words:</p>`:q?`<p class="mute">${list.length} match${list.length===1?"":"es"} for "${esc(q)}"${list.length?", level "+lv+" first":""}.</p>`:"";
+ let hid=0;if(q&&!loose){hid=list.filter(x=>!okLv(x.level,x.title)).length;if(!showAhead)list=list.filter(x=>okLv(x.level,x.title))}
+ const ahead=!q&&lv>ML()?`<p class="mute">Level ${lv} is above your level (${ML()}). Here it is anyway, for looking ahead.</p>`:"";
+ const head=ahead+(q&&loose&&list.length?`<p class="mute">No rule is called "${esc(q)}". These mention some of those words:</p>`:q?`<p class="mute">${list.length} match${list.length===1?"":"es"} for "${esc(q)}"${list.length&&lv<=ML()?", level "+lv+" first":""}${hid&&!showAhead?`, up to your level ${ML()}`:""}.</p>`:"");
  $("lview").innerHTML=head+(list.length?list.map((x,i)=>`<div class="rule"><h3>${esc(x.title)} <span class="mute">level ${x.level}</span> ${x.unsure?'<span class="mute">(the docs are thin here, so check the write-up)</span>':""}</h3>
    <p>${esc(x.gist)}</p>${exBox("y",x.yes,i)}${exBox("n",x.no,i)}${x.watch?`<p class="mute"><b>Watch out:</b> ${esc(x.watch)}</p>`:""}
-   <details data-full="${x.id}"><summary>Full write-up</summary><div></div></details></div>`).join(""):(q?"Nothing matches. Try one word, like bluff.":"No examples for this level yet."));
+   <details data-full="${x.id}"><summary>Full write-up</summary><div></div></details></div>`).join(""):(q?(hid?"Nothing at your level matches.":"Nothing matches. Try one word, like bluff."):"No examples for this level yet."))+(q?aheadBtn(hid):"");
  $("lview").querySelectorAll("details[data-full]").forEach(d=>d.ontoggle=async()=>{if(d.open&&!d.lastChild.innerHTML){await rulesReady;const s=rules&&rules.find(r=>r.id===d.dataset.full);d.lastChild.innerHTML=s?secHTML(s):"Couldn't load the rule."}});
 }
+document.addEventListener("click",e=>{if(e.target.closest("[data-ahead]")){showAhead=!showAhead;drawLevel();if(rules)drawBook()}});
 $("lview").addEventListener("click",e=>{const b=e.target.closest("[data-reveal]");if(b){const a=$("lview").querySelector(`[data-ans="${b.dataset.reveal}"]`);a.hidden=false;b.remove()}});
 $("llevel").onchange=drawLevel;$("lfind").oninput=drawLevel;$("quiz").onchange=drawLevel;
 $("lprev").onclick=()=>{const s=$("llevel");if(s.selectedIndex>0){s.selectedIndex--;drawLevel()}};
@@ -332,10 +342,11 @@ function analyze(idx){
  }
  return out;
 }
+const flagOk=f=>!(f.rules&&f.rules.length)||f.rules.some(([t,l])=>{const s=R(t,l);return !s||okSec(s)});
 function analyzeAll(){
  moments=[];
  if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
- for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info")moments.push({i,...f})})}
+ for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info"&&flagOk(f))moments.push({i,...f})})}
 }
 
 /* ---------- table ---------- */
@@ -370,8 +381,8 @@ function render(){
  else if(!an)r+=`<p class="mute">Loading the rules…</p>`;
  else{
   if(an.read)r+=`<div class="flag read"><b>🔎 Quick read:</b> ${esc(an.read.text)}<div>${an.read.rules.map(chip).join("")}</div></div>`;
-  for(const f of an.flags)r+=`<div class="flag ${f.sev}"><b>${f.icon} ${esc(f.title)}:</b> ${esc(f.text)}<div>${(f.rules||[]).map(chip).join("")}</div></div>`;
-  if(!an.read&&!an.flags.length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
+  for(const f of an.flags.filter(flagOk))r+=`<div class="flag ${f.sev}"><b>${f.icon} ${esc(f.title)}:</b> ${esc(f.text)}<div>${(f.rules||[]).map(chip).join("")}</div></div>`;
+  if(!an.read&&!an.flags.filter(flagOk).length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
  }
  $("readBox").innerHTML=r;
  if(game.id){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
@@ -567,8 +578,12 @@ drawDemo();
 /* ---------- start ---------- */
 for(const sel of [$("level"),$("blevel"),$("llevel")])for(let i=1;i<=25;i++)sel.add(new Option(i,i));
 const myLevel=store.get("level","17");$("level").value=myLevel;$("blevel").value=myLevel;$("llevel").value=store.get("llevel",myLevel);
+function markAhead(){const m=ML();for(const sel of [$("blevel"),$("llevel")])[...sel.options].forEach(o=>{o.text=+o.value>m?o.value+" (ahead)":+o.value===m?o.value+" (you)":o.value});
+ document.querySelectorAll("#demoPick [data-d]").forEach(b=>b.classList.toggle("ahead",DEMOS[+b.dataset.d].level>m));
+ $("levelNote").textContent=`Rules and flags above level ${m} are hidden. Pick a higher level in Levels or Rule book to look ahead.`}
+markAhead();
 $("charms").checked=store.get("charms","1")==="1";
-$("level").onchange=()=>{store.set("level",$("level").value);if(game){game.analyzed=false;render()}};
-$("charms").onchange=()=>{store.set("charms",$("charms").checked?"1":"0");if(game){game.analyzed=false;render()}};
+$("level").onchange=()=>{const v=$("level").value;store.set("level",v);$("llevel").value=v;$("blevel").value=v;showAhead=false;markAhead();if(levels)drawLevel();if(rules)drawBook();if(game){game.analyzed=false;render()}};
+$("charms").onchange=()=>{store.set("charms",$("charms").checked?"1":"0");if(levels)drawLevel();if(rules)drawBook();if(game){game.analyzed=false;render()}};
 (()=>{const q=new URLSearchParams(location.search),id=q.get("game");if(id&&/^\d+$/.test(id)){$("gid").value=id;loadId(id,+(q.get("t")||0))}if(q.get("tab"))tab(q.get("tab"))})();
 </script></body></html>
