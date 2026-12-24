@@ -13,6 +13,10 @@ If hanab.live won't let the page fetch a game, open `hanab.live/export/NUMBER`, 
 
 "Get a ruling" asks Claude live only in the copy published inside Claude. On GitHub Pages the button copies a ready-made question (situation plus the cited rule sections) to paste into any Claude chat.
 
+## My level
+
+Pick your level in the bar under the tabs (it remembers it). Rule chips and flags above that level are hidden in a debrief, and Levels and Rule book searches show only rules up to your level, with a button to show the higher ones. You can still pick a higher level in Levels or Rule book to look ahead.
+
 ## Levels
 
 Pick a level to see each rule with a YES example (the rule applies) and a NO example (it looks similar but doesn't apply), plus a "watch out" line. "Quiz me" hides the answers.
