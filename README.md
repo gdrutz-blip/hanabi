@@ -13,6 +13,14 @@ If hanab.live won't let the page fetch a game, open `hanab.live/export/NUMBER`, 
 
 "Get a ruling" asks Claude live only in the copy published inside Claude. On GitHub Pages the button copies a ready-made question (situation plus the cited rule sections) to paste into any Claude chat.
 
+## Chop moves
+
+Up to your level, the debrief tracks the common chop moves: Trash Chop Move and 5's Chop Move (level 4), Tempo Clue Chop Move (level 6), and Scream and Shout Discards (level 7). Chop-moved cards get a white edge and "cm" under them, the chop label skips them, and clue focus treats them as already clued. If a player wrote "cm" on a card in the game, discarding past it isn't flagged. Order Chop Moves and the higher-level ones aren't tracked.
+
+## My habits
+
+Type your hanab.live name and press **Check my last 10 games**. It loads your last 10 No Variant games, counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
+
 ## My level
 
 Pick your level in the bar under the tabs (it remembers it). Rule chips and flags above that level are hidden in a debrief, and Levels and Rule book searches show only rules up to your level, with a button to show the higher ones. You can still pick a higher level in Levels or Rule book to look ahead.
