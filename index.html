@@ -422,12 +422,17 @@ function coachNotes(){
 
 /* ---------- my habits ---------- */
 let habitsRun=0;
-async function runHabits(){
+const pasteIds=t=>[...new Set([...String(t).matchAll(/(?:#|replay\/|export\/|\b)(\d{5,9})\b/g)].map(m=>m[1]))];
+async function runHabits(ids){
  const u=$("hname").value.trim(),v=$("hview");if(!u)return;store.set("uname",u);$("uname").value=u;const run=++habitsRun;
  v.innerHTML='<p class="mute">Looking up your games…</p>';
  let list;
- try{const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);const j=await r.json();list=(j.games||j.rows||[]).filter(g=>(g.variantName||g.variant||"No Variant")==="No Variant").slice(0,10)}
- catch(e){v.innerHTML=`<p class="mute">I couldn't fetch your games from here. Check the name, or try again in a minute.</p>`;return}
+ if(ids)list=ids.slice(0,10).map(id=>({gameId:id}));
+ else try{const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);const j=await r.json();list=(j.games||j.rows||[]).filter(g=>(g.variantName||g.variant||"No Variant")==="No Variant").slice(0,10)}
+ catch(e){v.innerHTML=`<p>hanab.live won't send me your game list from this page, but it will send the games themselves.</p>
+  <p class="mute">Open <a href="https://hanab.live/history/${encodeURIComponent(u)}" target="_blank" rel="noopener">your hanab.live history</a>, press Ctrl+A then Ctrl+C (on a phone: select all, copy), and paste it here. I'll pick out the game numbers.</p>
+  <textarea id="hpaste" rows="3" placeholder="Paste your history page, or game numbers"></textarea><div class="row"><button class="go" id="hpgo">Use these games</button></div>`;
+  $("hpgo").onclick=()=>{const ids=pasteIds($("hpaste").value);if(!ids.length){$("hpaste").placeholder="I didn't find any game numbers in that. Try copying the page again.";$("hpaste").value="";return}runHabits(ids)};return}
  if(!list.length){v.innerHTML='<p class="mute">No No Variant games found for that name.</p>';return}
  await rulesReady;
  const tally=new Map(),good={n:0,at:[]},used=[];let moves=0;
@@ -462,7 +467,7 @@ async function runHabits(){
  v.innerHTML=h;
 }
 $("hname").value=store.get("uname","");
-$("hgo").onclick=runHabits;$("hname").onkeydown=e=>{if(e.key==="Enter")runHabits()};
+$("hgo").onclick=()=>runHabits();$("hname").onkeydown=e=>{if(e.key==="Enter")runHabits()};
 $("hview").onclick=e=>{
  const j=e.target.closest("[data-hjump]");if(j){const [id,t]=j.dataset.hjump.split(":");tab("table");$("gid").value=id;loadId(id,+t);return}
  const p=e.target.closest("[data-practice]");if(p){const s=rules.find(x=>x.id===p.dataset.practice);if(!s)return;const ex=levels&&levels.find(x=>x.id===s.id);

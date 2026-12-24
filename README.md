@@ -25,7 +25,7 @@ Each turn, the debrief shows the coach's own marks as they change ("Coach's mark
 
 ## My habits
 
-Type your hanab.live name and press **Check my last 10 games**. It loads your last 10 No Variant games, counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
+Type your hanab.live name and press **Check my last 10 games**. It loads your last 10 No Variant games (if hanab.live won't send the list, it asks you to paste your history page), counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
 
 ## My level
 
