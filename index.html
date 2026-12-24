@@ -16,7 +16,7 @@ nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}nav button.on{border-
 .card{width:52px;min-height:72px;border-radius:7px;border:2px solid #0006;background:#46536b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:24px;position:relative;flex:none;text-align:center;padding:2px}
 .card.sm{width:34px;min-height:46px;font-size:15px}
 .card small{font-size:9px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
-.card.clued{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.card.hit{outline:3px dashed #fff;outline-offset:3px}
+.card.cmv{border-color:#fff}.card.clued{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.card.hit{outline:3px dashed #fff;outline-offset:3px}
 .cr{background:#c0302b}.cy{background:#c7a008}.cg{background:#1e8a3a}.cb{background:#1f5fc4}.cp{background:#7a3fb0}
 .col{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:60px}
 .note{font-size:10px;color:#ffe3a8;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -38,7 +38,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
 </style></head><body>
 <h1>Hanabi Judge</h1>
-<nav><button data-t="table" class="on">Debrief a game</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
+<nav><button data-t="table" class="on">Debrief a game</button><button data-t="habits">My habits</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
 <div class="row mybar"><label>My level <select id="level"></select></label><label><input type="checkbox" id="charms" checked> 4 Charms</label><span class="mute" id="levelNote"></span></div>
 
 <section id="table">
@@ -83,6 +83,12 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  </div>
 </section>
 
+<section id="habits" hidden>
+ <div class="row"><input type="text" id="hname" class="grow" placeholder="Your hanab.live name"><button class="go" id="hgo">Check my last 10 games</button></div>
+ <p class="mute">I load your last 10 No Variant games and count what got flagged on your own moves, up to your level. It's a rough guide: the coach can misread a clever move.</p>
+ <div id="hview"></div>
+</section>
+
 <section id="levels" hidden>
  <div class="row"><label>Level <select id="llevel"></select></label><button id="lprev">◀</button><button id="lnext">▶</button><label><input type="checkbox" id="quiz"> Quiz me (hide the answers)</label></div>
  <div class="row" style="margin-top:6px"><input type="text" id="lfind" class="grow" placeholder="Search a convention, like charm, ejection or 5 pull"></div>
@@ -97,7 +103,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  <div class="panel" id="book">Loading rules…</div>
 </section>
 
-<p class="mute">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. The yes and no examples, the quick reads and the flags are simplified readings of those rules (chop moves aren't tracked), so check the cited rule. No variants yet.</p>
+<p class="mute">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. The yes and no examples, the quick reads and the flags are simplified readings of those rules (only the common chop moves are tracked: Trash, 5's, Tempo Clue, Scream and Shout), so check the cited rule. No variants yet.</p>
 <dialog id="dlg"><button id="shut">Close</button><div id="dlgBody"></div></dialog>
 
 <script>
@@ -106,7 +112,7 @@ const $=id=>document.getElementById(id), S="rygbp", SN=["red","yellow","green","
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const code=c=>!c||c.s<0?"x":S[c.s]+c.r, cn=c=>SN[c.s]+" "+c.r;
 const store={get(k,d){try{return localStorage.getItem("hj_"+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem("hj_"+k,v)}catch(e){}}};
-function tab(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["table","levels","demo","learn"].forEach(x=>$(x).hidden=x!==t);if(t==="levels")drawLevel()}
+function tab(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["table","habits","levels","demo","learn"].forEach(x=>$(x).hidden=x!==t);if(t==="levels")drawLevel()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 /* ---------- rules ---------- */
@@ -269,7 +275,7 @@ const fpos=(h,used)=>h.findIndex(c=>!c.clued&&!(used&&used.has(c.o)));
 const lvl=()=>+$("level").value, nm=i=>game.names[i];
 function cluedHolder(st,c){for(let p=0;p<st.hands.length;p++){const i=st.hands[p].findIndex(x=>x.o!==c.o&&x.clued&&x.s===c.s&&x.r===c.r);if(i>=0)return {p,i}}return null}
 function readClue(b,L,idx){
- const out={flags:[]},lv=lvl(),n=b.hands.length,{by,to}=L,h=b.hands[to],I=L.info,what=I.what;
+ const out={flags:[]},lv=lvl(),n=b.hands.length,{by,to}=L,h=b.hands[to],I=L.ci||L.info,what=I.what,V=L.cmv;
  const ids=[];b.hands.forEach(hh=>hh.forEach(c=>{if(c.clued)ids.push(cc(c.s,c.r))}));
  for(const i of I.fresh){const c=h[i],id=cc(c.s,c.r);
   if(dead(b,c))out.flags.push({sev:"warn",icon:"🤚",title:"Touched trash",text:`The ${what} clue also touched ${cn(c)} in slot ${i+1}, which ${c.r<=b.stacks[c.s]?"is already played":"can't be played any more"}.`,rules:[["Good Touch Principle",1]]});
@@ -277,9 +283,11 @@ function readClue(b,L,idx){
   ids.push(id);
  }
  if(!I.fresh.length){
-  out.read={text:`Every card it touched was already clued, so it adds no new card. That's usually a Tempo Clue (it tells ${nm(to)} to play)${lv>=3?", or a Fix Clue":""}.`,rules:[lv>=6?["The Tempo Clue",6]:["Tempo Clues",0]].concat(lv>=3?[["The Fix Clue",3]]:[])};return out;
+  out.read={text:`Every card it touched was already clued, so it adds no new card. That's usually a Tempo Clue (it tells ${nm(to)} to play)${lv>=3?", or a Fix Clue":""}.${cmLine(V)}`,rules:[lv>=6?["The Tempo Clue",6]:["Tempo Clues",0]].concat(lv>=3?[["The Fix Clue",3]]:[]).concat(V?[V.rule]:[])};return out;
  }
  const f=h[I.focus],slot=`slot ${I.focus+1}${I.focus===I.chop?" (the chop)":""}`;
+ if(V&&V.kind==="Trash Chop Move"){out.read={text:`Trash Chop Move. The clue touched ${cn(f)} (${slot}), which everyone can tell is trash, so ${nm(to)} chop-moves every unclued card to its right: slot${V.slots.length>1?"s":""} ${V.slots.map(k=>k+1).join(", ")}. ${nm(to)} can safely discard the trash.`,rules:[["The Trash Chop Move",4],["Chop Moves",4]]};return out}
+ if(V&&V.kind==="5's Chop Move"){out.read={text:`5's Chop Move. The 5 in ${slot} was one away from the chop, so this isn't a play clue: ${nm(to)} chop-moves slot ${V.slots[0]+1}, the card to the right of the 5.`,rules:[["The 5's Chop Move",4],["Chop Moves",4]]};return out}
  if(dead(b,f)){out.read={text:`The focus, ${slot}, is ${cn(f)}, which is trash. Usually a mistake${lv>=4?", unless it was a deliberate Trash Chop Move":""}.`,rules:[["Clue Focus",1]].concat(lv>=4?[["The Trash Chop Move",4]]:[])};return out}
  if(b.stacks[f.s]===f.r-1){out.read={text:`Play clue. The focus is ${slot}: ${cn(f)}, playable right now.`,rules:[["Clue Focus",1],["The Definition of Playable",1]]};return out}
  if(I.focus===I.chop&&(f.r===5||crit(b,f)||(f.r===2&&L.rank===2))){
@@ -317,10 +325,47 @@ function readClue(b,L,idx){
  out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see (missing ${missing.map(x=>cn({s:f.s,r:x.k})).join(", ")}). It could be a Layered Finesse${lv>=11?", a Bluff":""} or a mis-clue. Worth asking ${nm(by)} what they meant.`,rules:[["The Layered Finesse",5]].concat(lv>=11?[["The Bluff",11]]:[])};
  return out;
 }
+/* ---------- chop moves ---------- */
+const cmChop=(h,cm)=>{for(let i=h.length-1;i>=0;i--)if(!h[i].clued&&!cm.has(h[i].o))return i;return -1};
+const cmNote=c=>game.notes&&game.notes.some(pn=>pn&&/(^|[^a-z])cm([^a-z]|$)/i.test(pn[c.o]||""));
+const knownPlay=(st,c)=>c.clued&&st.stacks[c.s]===c.r-1&&((c.kc!=null&&c.kr!=null)||(c.kr!=null&&st.stacks.every(v=>v===5||v===c.kr-1)));
+const knownTrash=(st,c)=>c.clued&&((c.kr!=null&&st.stacks.every(v=>v>=c.kr))||(c.kc!=null&&st.stacks[c.kc]===5)||(c.kc!=null&&c.kr!=null&&dead(st,c)));
+const hotChop=(st,p,cm)=>{const h=st.hands[p],i=cmChop(h,cm);if(i<0)return false;const c=h[i];return !dead(st,c)&&(st.stacks[c.s]===c.r-1||crit(st,c)||(c.r===2&&!st.hands.some((hh,q)=>hh.some(x=>x.o!==c.o&&x.s===c.s&&x.r===2))))};
+function trackCM(){
+ let cm=new Set(),early=true;const n=game.names.length;
+ frames[0].cm=[];
+ for(let i=1;i<frames.length;i++){
+  const b=frames[i-1],a=frames[i],L=a.last;L.cmv=null;
+  if(L.kind==="clue"){
+   const I=L.info,h=b.hands[L.to],chop=cmChop(h,cm);
+   const old=c=>c.clued||cm.has(c.o),fresh=I.touched.filter(k=>!old(h[k])),firstCm=I.touched.filter(k=>!h[k].clued&&cm.has(h[k].o));
+   const pool=fresh.length?fresh:firstCm;
+   const focus=pool.includes(chop)?chop:pool.length?pool[0]:I.touched[0];
+   L.ci={...I,chop,fresh:pool,focus};
+   const mv=(kind,ks,rule)=>{ks=ks.filter(k=>k>=0&&!h[k].clued&&!cm.has(h[k].o));if(ks.length){ks.forEach(k=>cm.add(h[k].o));L.cmv={kind,p:L.to,slots:ks,rule}}};
+   const gk=L.rank!=null?b.stacks.every(v=>v>=L.rank):b.stacks[L.color]===5;
+   if(okLv(4)&&fresh.length&&gk){const r=Math.max(...fresh);mv("Trash Chop Move",h.map((c,k)=>k).filter(k=>k>r),["The Trash Chop Move",4])}
+   else if(okLv(4)&&L.rank===5&&fresh.length&&h[focus].r===5&&!early){const nxt=cmChop(h.slice(0,chop),cm);if(chop>=0&&nxt===focus)mv("5's Chop Move",[chop],["The 5's Chop Move",4])}
+   else if(okLv(6)&&!fresh.length&&!firstCm.length&&!early&&b.clues<8&&I.touched.filter(k=>b.stacks[h[k].s]===h[k].r-1).length===1)mv("Tempo Clue Chop Move",[chop],["The Tempo Clue Chop Move",6]);
+  }else{
+   const h=b.hands[L.by],c=L.card;L.cchop=cmChop(h,cm);L.wasCm=cm.has(c.o);
+   if(L.kind==="discard"){
+    const nb=(L.by+1)%n,np=(L.by+2)%n,kp=h.some(x=>x.o!==c.o&&knownPlay(b,x));
+    const scream=okLv(7)&&kp&&!c.clued&&L.slot===L.cchop,shout=okLv(7)&&kp&&knownTrash(b,c);
+    if((scream||shout)&&nb!==L.by&&!b.hands[nb].some(x=>knownPlay(b,x)||knownTrash(b,x))&&!(n>2&&hotChop(b,np,cm))){
+     const ah=a.hands[nb],k=cmChop(ah,cm);if(k>=0){cm.add(ah[k].o);L.cmv={kind:scream?"Scream Discard":"Shout Discard",p:nb,slots:[k],rule:scream?["The Scream Discard",7]:["The Shout Discard",7]}}}
+    early=false;
+   }
+   cm.delete(c.o);
+  }
+  a.cm=[...cm];
+ }
+}
+const cmLine=v=>v?` That's a ${v.kind}: ${nm(v.p)} chop-moves slot${v.slots.length>1?"s":""} ${v.slots.map(k=>k+1).join(", ")}, so ${v.slots.length>1?"those cards are":"that card is"} saved for later.`:"";
 function analyze(idx){
  const b=frames[idx-1],a=frames[idx],L=a.last,out={flags:[]};
  if(L.kind==="clue"){const r=readClue(b,L,idx);out.read=r.read;out.flags=r.flags;return out}
- const c=L.card,by=L.by;
+ const c=L.card,by=L.by,chop=L.cchop??L.chop,V=L.cmv;
  if(L.kind==="play"){
   if(L.misplay){
    let t=c.clued?`${nm(by)} played ${cn(c)} from slot ${L.slot+1} and it misplayed. It was clued${c.kc!=null?" "+SN[c.kc]:""}${c.kr!=null?" "+c.kr:""}${c.cluedAt?` at turn ${c.cluedAt}`:""}, so it's worth asking what they thought it was.`:`${nm(by)} blind-played ${cn(c)} from slot ${L.slot+1} and it misplayed. They were probably reacting to a clue they read as a finesse or a bluff.`;
@@ -334,20 +379,74 @@ function analyze(idx){
  if(c.clued){
   if(!dead(b,c)&&!cluedHolder(b,c))out.flags.push({sev:"warn",icon:"🗑️",title:"Discarded a clued card",text:`${nm(by)} discarded ${cn(c)}, a clued card that was still needed${crit(b,c)?` (the last copy, so the best score is now ${maxScore(a)})`:""}.`,rules:[["Good Touch Principle",1],["The Sarcastic Discard",3]]});
  }else if(crit(b,c)){
-  out.flags.push({sev:"bad",icon:"🆘",title:"Lost a critical card",text:`${nm(by)} discarded ${cn(c)} from ${L.slot===L.chop?"the chop":"slot "+(L.slot+1)}. It was the last copy, so the best score possible is now ${maxScore(a)}.${could}`,rules:[["Save Principle",1]].concat(c.r===5?[["The 5 Save",1]]:[]).concat([["Check Team Chops",0]])});
- }else if(c.r===2&&!dead(b,c)&&L.slot===L.chop&&could&&!b.hands.some((hh,p)=>p!==by&&hh.some(x=>x.s===c.s&&x.r===2))){
+  out.flags.push({sev:"bad",icon:"🆘",title:"Lost a critical card",text:`${nm(by)} discarded ${cn(c)} from ${L.slot===chop?"the chop":"slot "+(L.slot+1)}. It was the last copy, so the best score possible is now ${maxScore(a)}.${could}`,rules:[["Save Principle",1]].concat(c.r===5?[["The 5 Save",1]]:[]).concat([["Check Team Chops",0]])});
+ }else if(L.wasCm&&!dead(b,c)){
+  out.flags.push({sev:"warn",icon:"🧷",title:"Discarded a chop-moved card",text:`${nm(by)} discarded ${cn(c)} from slot ${L.slot+1}, a card that was chop-moved earlier, so the team was counting on it being kept.`,rules:[["Chop Moves",4]]});
+ }else if(c.r===2&&!dead(b,c)&&L.slot===chop&&could&&!b.hands.some((hh,p)=>p!==by&&hh.some(x=>x.s===c.s&&x.r===2))){
   out.flags.push({sev:"info",icon:"2️⃣",title:"A 2 left the chop",text:`${nm(by)} discarded ${cn(c)} from the chop. The other copy is still out there, but a 2 Save would have kept it.${could}`,rules:[["The 2 Save",1]]});
- }else if(L.chop>=0&&L.slot!==L.chop){
-  out.flags.push({sev:"info",icon:"↩️",title:"Discarded off the chop",text:`${nm(by)} discarded slot ${L.slot+1}, not their chop (slot ${L.chop+1}). Fine if a chop move or another convention moved it; I don't track those.`,rules:[["The Chop",1]]});
+ }else if(chop>=0&&L.slot!==chop&&!c.clued&&!(L.slot<chop&&cmNote(b.hands[by][chop]))){
+  out.flags.push({sev:"info",icon:"↩️",title:"Discarded off the chop",text:`${nm(by)} discarded slot ${L.slot+1}, not their chop (slot ${chop+1}). Fine if a convention I don't track moved it, like an Order Chop Move.`,rules:[["The Chop",1]]});
  }
+ if(V)out.flags.push({sev:"info",icon:"📣",title:V.kind,text:`${nm(by)} discarded instead of playing a card they knew was playable.${cmLine(V)} ${nm(V.p)} shouldn't discard this turn.`,rules:[V.rule]});
  return out;
 }
 const flagOk=f=>!(f.rules&&f.rules.length)||f.rules.some(([t,l])=>{const s=R(t,l);return !s||okSec(s)});
 function analyzeAll(){
  moments=[];
  if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
+ trackCM();
  for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info"&&flagOk(f))moments.push({i,...f})})}
 }
+
+/* ---------- my habits ---------- */
+let habitsRun=0;
+async function runHabits(){
+ const u=$("hname").value.trim(),v=$("hview");if(!u)return;store.set("uname",u);$("uname").value=u;const run=++habitsRun;
+ v.innerHTML='<p class="mute">Looking up your games…</p>';
+ let list;
+ try{const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);const j=await r.json();list=(j.games||j.rows||[]).filter(g=>(g.variantName||g.variant||"No Variant")==="No Variant").slice(0,10)}
+ catch(e){v.innerHTML=`<p class="mute">I couldn't fetch your games from here. Check the name, or try again in a minute.</p>`;return}
+ if(!list.length){v.innerHTML='<p class="mute">No No Variant games found for that name.</p>';return}
+ await rulesReady;
+ const tally=new Map(),good={n:0,at:[]},used=[];let moves=0;
+  for(let k=0;k<list.length;k++){
+   if(run!==habitsRun)return;
+   const id=String(list[k].gameId??list[k].id);v.innerHTML=`<p class="mute">Reading game ${k+1} of ${list.length}…</p>`;
+   let g;try{const r=await fetch(`https://hanab.live/export/${encodeURIComponent(id)}`);if(!r.ok)continue;g=parseGame(await r.text())}catch(e){continue}
+   const me=g.names.findIndex(x=>x.toLowerCase()===u.toLowerCase());if(me<0)continue;
+   const saved={game,frames};
+   try{
+   g.id=id;game=g;frames=replay(g);trackCM();used.push(id);
+   for(let i=1;i<frames.length;i++){
+    if(frames[i].last.by!==me)continue;moves++;
+    for(const f of analyze(i).flags){
+     if(!flagOk(f))continue;
+     if(f.sev==="good"){good.n++;good.at.push([id,i]);continue}
+     if(f.sev==="info")continue;
+     const key=f.title,t=tally.get(key)||{f,n:0,at:[]};t.n++;t.at.push([id,i]);tally.set(key,t);
+    }
+   }
+   }catch(e){}finally{game=saved.game;frames=saved.frames}
+  }
+ if(run!==habitsRun)return;
+ if(!used.length){v.innerHTML=`<p class="mute">I found games but couldn't read any where "${esc(u)}" played. Check the spelling of your name.</p>`;return}
+ const rows=[...tally.values()].sort((a,b)=>b.n-a.n),games=t=>new Set(t.at.map(x=>x[0])).size;
+ const turns=at=>at.slice(0,8).map(([id,i])=>`<button class="cite" data-hjump="${id}:${i}">game ${esc(id)} · turn ${i}</button>`).join("")+(at.length>8?` <span class="mute">+${at.length-8} more</span>`:"");
+ let h=`<p><b>${used.length} game${used.length>1?"s":""}, ${moves} of your moves.</b> ${rows.length?"Here's what came up most:":"Nothing got flagged on your moves. Nice!"}</p>`;
+ h+=rows.map(t=>{const r=(t.f.rules||[]).map(x=>R(x[0],x[1])).find(s=>s&&okSec(s));
+  return `<div class="flag ${t.f.sev}"><b>${t.f.icon} ${esc(t.f.title)}</b> · ${t.n} time${t.n>1?"s":""} in ${games(t)} game${games(t)>1?"s":""}
+   <div>${r?`<button class="cite" data-practice="${r.id}">Practice: ${esc(r.title)}</button>`:""}</div><div>${turns(t.at)}</div></div>`}).join("");
+ if(good.n)h+=`<div class="flag good"><b>✨ Blind-plays that worked</b> · ${good.n}<div>${turns(good.at)}</div></div>`;
+ v.innerHTML=h;
+}
+$("hname").value=store.get("uname","");
+$("hgo").onclick=runHabits;$("hname").onkeydown=e=>{if(e.key==="Enter")runHabits()};
+$("hview").onclick=e=>{
+ const j=e.target.closest("[data-hjump]");if(j){const [id,t]=j.dataset.hjump.split(":");tab("table");$("gid").value=id;loadId(id,+t);return}
+ const p=e.target.closest("[data-practice]");if(p){const s=rules.find(x=>x.id===p.dataset.practice);if(!s)return;const ex=levels&&levels.find(x=>x.id===s.id);
+  if(!ex){openRule(s.id);return}tab("levels");$("lfind").value="";$("llevel").value=ex.level;drawLevel();
+  const el=$("lview").querySelector(`details[data-full="${s.id}"]`);if(el)el.closest(".rule").scrollIntoView({behavior:"smooth",block:"start"})}
+};
 
 /* ---------- table ---------- */
 function cardHTML(c,extra,cls="",note=""){
@@ -369,11 +468,12 @@ function render(){
  const st=frames[pos],hide=$("hideOwn").checked;
  const stacks=st.stacks.map((v,i)=>`<div class="card sm c${S[i]}">${v}</div>`).join("");
  let h=`<div class="row">${stacks}<span class="mute">clues ${st.clues} · strikes ${st.strikes}${game.manual?"":` · best possible ${maxScore(st)}`}</span></div><p><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
- st.hands.forEach((hand,p)=>{const ch=chopOf(hand),own=hide&&p===st.cur;
+ const cmS=new Set(st.cm||[]);
+ st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
   h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
-   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":""),cls=st.last&&st.last.touched.includes(c.o)?"hit":"",note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
+   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cmS.has(c.o)&&!c.clued?" cm":""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
- h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. 📝 = that player's note. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
+ h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. White edge = chop-moved (cm). 📝 = that player's note. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
  $("state").innerHTML=h;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
@@ -481,10 +581,10 @@ function describe(){
  if(game.manual)t+="This is a hand-entered scenario: clue token count and history are not given.\n";
  else t+="History:\n"+frames.slice(1,pos+1).map((s,i)=>`${i+1}. ${s.last.text}`).join("\n")+"\n";
  t+=`\nPosition now:\nPlayed stacks: ${st.stacks.map((v,i)=>SN[i]+" "+v).join(", ")}\nDiscards: ${st.discards.join(" ")||"none"}\n${game.manual?"":`Clue tokens ${st.clues}, strikes ${st.strikes}\n`}`;
- st.hands.forEach((h,p)=>t+=`${game.names[p]}: ${handLine(h)}\n`);
+ st.hands.forEach((h,p)=>t+=`${game.names[p]}: ${handLine(h)}${st.cm&&h.some(c=>!c.clued&&st.cm.includes(c.o))?` (chop-moved slots: ${h.map((c,k)=>!c.clued&&st.cm.includes(c.o)?k+1:0).filter(Boolean).join(",")})`:""}\n`);
  t+=`Next to act: ${game.names[st.cur]}\n`;
  if(L)t+=`\nMost recent action: ${L.text}\n`;
- if(L&&L.info){const i=L.info;t+=`Computed facts about that clue (ignores chop moves): hand before the clue: ${handLine(i.before)}. Chop before the clue: ${i.chop<0?"none":"slot "+(i.chop+1)}. Newly touched slots: ${i.fresh.map(x=>x+1).join(",")||"none"}. Default focus: slot ${i.focus+1} = ${code(i.before[i.focus])}. Stacks at the time: ${i.stacks.map((v,k)=>S[k]+v).join(" ")}.\n`}
+ if(L&&L.info){const i=L.ci||L.info;t+=`Computed facts about that clue (chop-moved cards count as clued; this tool tracks only Trash, 5's, Tempo Clue, Scream and Shout chop moves): hand before the clue: ${handLine(i.before)}. Chop before the clue: ${i.chop<0?"none":"slot "+(i.chop+1)}. Newly touched slots: ${i.fresh.map(x=>x+1).join(",")||"none"}. Default focus: slot ${i.focus+1} = ${code(i.before[i.focus])}. Stacks at the time: ${i.stacks.map((v,k)=>S[k]+v).join(" ")}.\n`}
  if(st.an){if(st.an.read)t+=`Simple automatic read (may be wrong): ${st.an.read.text}\n`;st.an.flags.forEach(f=>t+=`Automatic flag (may be wrong): ${f.title}: ${f.text}\n`)}
  if($("after").checked&&frames.length>pos+1)t+="\nWhat actually happened next (may include mistakes; do not treat as correct):\n"+frames.slice(pos+1,pos+4).map((s,i)=>`${pos+i+1}. ${s.last.text}`).join("\n")+"\n";
  return t;
