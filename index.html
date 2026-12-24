@@ -35,7 +35,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .tag.y{background:var(--good);color:#04210f}.tag.n{background:var(--bad);color:#2b0505}
 .rule{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#132239}
 [hidden]{display:none!important}
-.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
+.hypo{border-color:#b48cff}.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
 </style></head><body>
 <h1>Hanabi Judge</h1>
 <nav><button data-t="table" class="on">Debrief a game</button><button data-t="habits">My habits</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
@@ -68,7 +68,11 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  <div id="board" hidden>
   <div class="panel" id="summary"></div>
   <div class="row" style="margin-bottom:8px"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label></div>
-  <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button></div>
+  <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button><button id="hypoBtn">🧪 Try a different move</button></div>
+  <div class="panel hypo" id="hypoBox" hidden>
+   <div class="row"><b>🧪 Hypothetical</b><span class="mute" id="hypoFrom"></span><button id="hUndo">Undo</button><button id="hExit">Back to the real game</button></div>
+   <div id="hAct" style="margin-top:6px"></div><div class="mute" id="hMsg"></div>
+  </div>
   <div class="mute" id="shareMsg"></div>
   <div class="panel" id="state"></div>
   <div class="panel" id="readBox"></div>
@@ -232,35 +236,36 @@ function parseGame(text){
  const n=names.length;let size=n<4?5:n<6?4:3;if(o.oneExtraCard)size++;if(o.oneLessCard)size--;
  return {names,deck:g.deck.map(c=>({s:c.suitIndex,r:c.rank})),acts,size,start:+(o.startingPlayer||0)||0,notes:Array.isArray(g.notes)?g.notes:null};
 }
+function stepState(g,st,a,idx){
+ const n=g.names.length,by=(g.start+idx)%n,who=g.names[by];st=clone(st);delete st.an;delete st.cm;delete st.cn;delete st.cnNew;
+ const draw=()=>st.dn<g.deck.length?{...g.deck[st.dn],o:st.dn++,clued:false,kc:null,kr:null}:null;
+ if(a.k==="clue"){
+  const h=st.hands[a.to];if(!h)throw Error("Bad clue target at turn "+(idx+1));
+  const hit=c=>a.color!=null?c.s===a.color:c.r===a.rank,chop=chopOf(h);
+  const touched=h.map((c,i)=>hit(c)?i:-1).filter(i=>i>=0),fresh=touched.filter(i=>!h[i].clued);
+  const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
+  const what=a.color!=null?SN[a.color]:String(a.rank);
+  const before=clone(h),stacks=st.stacks.slice();
+  touched.forEach(i=>{if(!h[i].clued)h[i].cluedAt=idx+1;h[i].clued=true;if(a.color!=null)h[i].kc=a.color;else h[i].kr=a.rank});
+  st.clues--;
+  st.last={kind:"clue",by,to:a.to,color:a.color,rank:a.rank,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},
+   text:`${who} clues ${g.names[a.to]} ${what}, touching slot${touched.length>1?"s":""} ${touched.map(i=>i+1).join(", ")}`};
+ }else{
+  const h=st.hands[by],i=h.findIndex(c=>c.o===a.order);if(i<0)throw Error("Card not in hand at turn "+(idx+1));
+  const chop=chopOf(h),c=h.splice(i,1)[0];let text=`${who} ${a.k}s ${code(c)} from slot ${i+1}${c.clued?" (clued)":""}`,misplay=false;
+  if(a.k==="play"&&st.stacks[c.s]===c.r-1){st.stacks[c.s]++;if(c.r===5&&st.clues<8)st.clues++}
+  else{st.discards.push(code(c));if(a.k==="play"){st.strikes++;misplay=true;text+=" and it misplays"}else st.clues=Math.min(8,st.clues+1)}
+  const d=draw();if(d)h.unshift(d);
+  st.last={kind:a.k,by,slot:i,chop,card:c,misplay,touched:[],text};
+ }
+ st.cur=(by+1)%n;return st;
+}
 function replay(g){
- const n=g.names.length;let next=0;
- const draw=()=>next<g.deck.length?{...g.deck[next],o:next++,clued:false,kc:null,kr:null}:null;
- let st={hands:g.names.map(()=>[]),stacks:[0,0,0,0,0],discards:[],clues:8,strikes:0,cur:g.start,last:null};
- for(let p=0;p<n;p++)for(let i=0;i<g.size;i++){const c=draw();if(c)st.hands[p].unshift(c)}
+ const n=g.names.length;
+ let st={hands:g.names.map(()=>[]),stacks:[0,0,0,0,0],discards:[],clues:8,strikes:0,cur:g.start,last:null,dn:0};
+ for(let p=0;p<n;p++)for(let i=0;i<g.size;i++){const c=st.dn<g.deck.length?{...g.deck[st.dn],o:st.dn++,clued:false,kc:null,kr:null}:null;if(c)st.hands[p].unshift(c)}
  const out=[clone(st)];
- g.acts.forEach((a,idx)=>{
-  const by=(g.start+idx)%n,who=g.names[by];st=clone(st);
-  if(a.k==="clue"){
-   const h=st.hands[a.to];if(!h)throw Error("Bad clue target at turn "+(idx+1));
-   const hit=c=>a.color!=null?c.s===a.color:c.r===a.rank,chop=chopOf(h);
-   const touched=h.map((c,i)=>hit(c)?i:-1).filter(i=>i>=0),fresh=touched.filter(i=>!h[i].clued);
-   const focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
-   const what=a.color!=null?SN[a.color]:String(a.rank);
-   const before=clone(h),stacks=st.stacks.slice();
-   touched.forEach(i=>{if(!h[i].clued)h[i].cluedAt=idx+1;h[i].clued=true;if(a.color!=null)h[i].kc=a.color;else h[i].kr=a.rank});
-   st.clues--;
-   st.last={kind:"clue",by,to:a.to,color:a.color,rank:a.rank,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks},
-    text:`${who} clues ${g.names[a.to]} ${what}, touching slot${touched.length>1?"s":""} ${touched.map(i=>i+1).join(", ")}`};
-  }else{
-   const h=st.hands[by],i=h.findIndex(c=>c.o===a.order);if(i<0)throw Error("Card not in hand at turn "+(idx+1));
-   const chop=chopOf(h),c=h.splice(i,1)[0];let text=`${who} ${a.k}s ${code(c)} from slot ${i+1}${c.clued?" (clued)":""}`,misplay=false;
-   if(a.k==="play"&&st.stacks[c.s]===c.r-1){st.stacks[c.s]++;if(c.r===5&&st.clues<8)st.clues++}
-   else{st.discards.push(code(c));if(a.k==="play"){st.strikes++;misplay=true;text+=" and it misplays"}else st.clues=Math.min(8,st.clues+1)}
-   const d=draw();if(d)h.unshift(d);
-   st.last={kind:a.k,by,slot:i,chop,card:c,misplay,touched:[],text};
-  }
-  st.cur=(by+1)%n;out.push(clone(st));
- });
+ g.acts.forEach((a,idx)=>{st=stepState(g,st,a,idx);out.push(st)});
  return out;
 }
 
@@ -315,7 +320,7 @@ function readClue(b,L,idx){
   if(types.has("self-finesse"))r.push(["The Self-Finesse",2]);
   if((types.has("prompt")||types.has("self-prompt"))&&blind)r.push(["The Prompt + Finesse",2]);
   if(blind>=3&&lv>=16){text+=` That's ${blind} blind-plays, which is a lot for a finesse. At your level, check Ejections${lv>=23&&$("charms").checked?" and the 4 Charm":""}.`;r.push(["Ejections",16]);if(lv>=23&&$("charms").checked)r.push(["The 4 Charm",23])}
-  out.read={text,rules:r};return out;
+  out.read={text,rules:r,marks:chain.filter(x=>/finesse/.test(x.type)).map(x=>b.hands[x.p][x.i].o)};return out;
  }
  const nx=frames[idx+1]&&frames[idx+1].last,nb=(by+1)%n,bf=nb!==to?fpos(b.hands[nb]):-1;
  if(lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf&&nx.card.s!==f.s){
@@ -396,6 +401,23 @@ function analyzeAll(){
  if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
  trackCM();
  for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info"&&flagOk(f))moments.push({i,...f})})}
+ coachNotes();
+}
+function coachNotes(){
+ let cn={};frames[0].cn={};frames[0].cnNew=[];
+ for(let i=1;i<frames.length;i++){
+  const a=frames[i],prev=frames[i-1],old=cn;cn={};const where={};
+  a.hands.forEach((h,p)=>h.forEach((c,k)=>{where[c.o]=[p,k];if(old[c.o])cn[c.o]=old[c.o]}));
+  const set=(o,t)=>{if(where[o]&&!(cn[o]||"").split(" ").includes(t))cn[o]=((cn[o]||"")+" "+t).trim()};
+  (a.cm||[]).forEach(o=>{const w=where[o];if(w&&!a.hands[w[0]][w[1]].clued)set(o,"cm")});
+  (a.an&&a.an.read&&a.an.read.marks||[]).forEach(o=>set(o,"f"));
+  a.hands.forEach(h=>h.forEach(c=>{if(knownTrash(a,c))set(c.o,"kt")}));
+  const ch=[];
+  for(const o in cn){const was=(old[o]||"").split(" "),add=cn[o].split(" ").filter(t=>t&&!was.includes(t));if(add.length){const [p,k]=where[o];ch.push({p,k,add})}}
+  ch.sort((x,y)=>x.p-y.p||x.k-y.k);
+  const word={cm:"cm (chop-moved)",f:"f (should blind-play)",kt:"kt (known trash)"};
+  a.cn=cn;a.cnNew=ch.map(x=>`${nm(x.p)} slot ${x.k+1}: ${x.add.map(t=>word[t]||t).join(", ")}`);
+ }
 }
 
 /* ---------- my habits ---------- */
@@ -458,7 +480,7 @@ function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
  const end=frames[frames.length-1],sc=score(end),strike=end.strikes>=3;
  const cnt=k=>moments.filter(m=>m.sev===k).length;
- let h=`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
+ let h=(hypo?`<p><b>🧪 Hypothetical line</b> <span class="mute">from turn ${hypo.from}. The flags below include your made-up moves.</span></p>`:"")+`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
  h+=`<p class="mute">💥 ${cnt("bad")} big problems · 🤚 ${cnt("warn")} worth a look · ✨ ${cnt("good")} nice blind-plays. Tap one to jump there.</p>`;
  h+=`<div class="moments">${moments.map(m=>`<button data-jump="${m.i}">${m.icon} <b>Turn ${m.i}</b> · ${esc(m.title)}: ${esc(m.text.split(". ")[0])}</button>`).join("")||'<span class="mute">Nothing flagged. Clean game!</span>'}</div>`;
  return h;
@@ -468,12 +490,13 @@ function render(){
  const st=frames[pos],hide=$("hideOwn").checked;
  const stacks=st.stacks.map((v,i)=>`<div class="card sm c${S[i]}">${v}</div>`).join("");
  let h=`<div class="row">${stacks}<span class="mute">clues ${st.clues} · strikes ${st.strikes}${game.manual?"":` · best possible ${maxScore(st)}`}</span></div><p><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
- const cmS=new Set(st.cm||[]);
+ const cmS=new Set(st.cm||[]),cnS=st.cn||{};
+ if(st.cnNew&&st.cnNew.length)h+=`<p class="mute">🧭 Coach's marks this turn: ${esc(st.cnNew.join(" · "))}</p>`;
  st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
   h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
-   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cmS.has(c.o)&&!c.clued?" cm":""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
+   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cnS[c.o]?" "+cnS[c.o]:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
- h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. White edge = chop-moved (cm). 📝 = that player's note. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
+ h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
  $("state").innerHTML=h;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
@@ -485,12 +508,45 @@ function render(){
   if(!an.read&&!an.flags.filter(flagOk).length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
  }
  $("readBox").innerHTML=r;
- if(game.id){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
+ hypoUI();
+ if(game.id&&!hypo){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
 }
+/* ---------- hypothetical ---------- */
+let hypo=null;
+function turnOpts(){$("turn").innerHTML=frames.map((s,i)=>`<option value="${i}">${i?esc(`${hypo&&i>hypo.from?"🧪 ":""}${i}. ${s.last.text}`):"Start"}</option>`).join("")}
+function hypoUI(){
+ const on=!!hypo;$("hypoBox").hidden=!on;$("hypoBtn").hidden=on||!game||!!game.manual;$("share").hidden=on;
+ if(!on)return;
+ const st=frames[pos],p=st.cur,h=st.hands[p],over=st.strikes>=3||(st.dn>=game.deck.length&&st.hands.every(x=>x.length<game.size));
+ $("hypoFrom").textContent=`From turn ${hypo.from} of the real game. Nothing here changes it.`;$("hUndo").disabled=frames.length-1<=hypo.from;
+ if(over){$("hAct").innerHTML='<span class="mute">The game would be over here.</span>';return}
+ const others=game.names.map((x,i)=>i).filter(i=>i!==p);
+ $("hAct").innerHTML=`<div><b>${esc(game.names[p])}</b> to act${pos<frames.length-1?' <span class="mute">(a move here replaces the moves after it)</span>':""}</div>
+  <div class="row">Play: ${h.map((c,i)=>`<button data-hp="${c.o}">${i+1}</button>`).join("")}</div>
+  <div class="row">Discard: ${h.map((c,i)=>`<button data-hd="${c.o}" ${st.clues>=8?"disabled":""}>${i+1}</button>`).join("")}${st.clues>=8?' <span class="mute">(8 clues, so no discards)</span>':""}</div>
+  <div class="row">Clue <select id="hTo">${others.map(i=>`<option value="${i}">${esc(game.names[i])}</option>`).join("")}</select>
+   <select id="hVal">${SN.map((x,i)=>`<option value="c${i}">${esc(x)}</option>`).join("")}${[1,2,3,4,5].map(r=>`<option value="n${r}">${r}</option>`).join("")}</select>
+   <button id="hClue" ${st.clues<=0?"disabled":""}>Give clue</button>${st.clues<=0?' <span class="mute">(no clues left)</span>':""}</div>`;
+}
+function hypoDo(a){
+ const st=frames[pos];
+ if(a.k==="clue"){const h=st.hands[a.to];if(!h.some(c=>a.color!=null?c.s===a.color:c.r===a.rank)){$("hMsg").textContent="That clue wouldn't touch any card.";return}}
+ frames=frames.slice(0,pos+1);frames.push(stepState(game,st,a,pos));pos=frames.length-1;$("hMsg").textContent="";
+ game.analyzed=false;turnOpts();resetChat();render();
+}
+$("hypoBtn").onclick=()=>{if(!game||game.manual)return;hypo={frames,moments,pos,from:pos};frames=frames.slice(0,pos+1);game.analyzed=false;turnOpts();resetChat();render()};
+$("hExit").onclick=()=>{if(!hypo)return;frames=hypo.frames;moments=hypo.moments;const p=hypo.pos;hypo=null;game.analyzed=false;turnOpts();pos=p;$("hMsg").textContent="";resetChat();render()};
+$("hUndo").onclick=()=>{if(!hypo||frames.length-1<=hypo.from)return;frames=frames.slice(0,-1);pos=Math.min(pos,frames.length-1);game.analyzed=false;turnOpts();resetChat();render()};
+$("hAct").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.hp)hypoDo({k:"play",order:+b.dataset.hp});
+ else if(b.dataset.hd)hypoDo({k:"discard",order:+b.dataset.hd});
+ else if(b.id==="hClue"){const v=$("hVal").value,to=+$("hTo").value;hypoDo({k:"clue",to,color:v[0]==="c"?+v.slice(1):null,rank:v[0]==="n"?+v.slice(1):null})}
+};
 function go(p){pos=Math.max(0,Math.min(frames.length-1,p));resetChat();render()}
 function show(g,f,start){
- game=g;frames=f;resetChat();moments=[];
- $("turn").innerHTML=f.map((s,i)=>`<option value="${i}">${i?esc(`${i}. ${s.last.text}`):"Start"}</option>`).join("");
+ hypo=null;game=g;frames=f;resetChat();moments=[];$("hMsg").textContent="";
+ turnOpts();
  $("board").hidden=false;$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
  $("summary").innerHTML=summaryHTML();pos=Math.max(0,Math.min(f.length-1,start));render();
  $("summary").scrollIntoView({behavior:"smooth",block:"start"});
@@ -579,7 +635,7 @@ function describe(){
  const st=frames[pos],L=st.last;
  let t=`${game.names.length}-player No Variant game (suits r y g b p). Seating/turn order: ${game.names.join(", ")}. Slot 1 = newest card. Card codes: letter+number, x = unknown. A player cannot see their own cards; the codes below are for the judge.\n`;
  if(game.manual)t+="This is a hand-entered scenario: clue token count and history are not given.\n";
- else t+="History:\n"+frames.slice(1,pos+1).map((s,i)=>`${i+1}. ${s.last.text}`).join("\n")+"\n";
+ else t+=(hypo?`History (the moves after turn ${hypo.from} are a hypothetical line the user is trying, not the real game):\n`:"History:\n")+frames.slice(1,pos+1).map((s,i)=>`${i+1}. ${s.last.text}`).join("\n")+"\n";
  t+=`\nPosition now:\nPlayed stacks: ${st.stacks.map((v,i)=>SN[i]+" "+v).join(", ")}\nDiscards: ${st.discards.join(" ")||"none"}\n${game.manual?"":`Clue tokens ${st.clues}, strikes ${st.strikes}\n`}`;
  st.hands.forEach((h,p)=>t+=`${game.names[p]}: ${handLine(h)}${st.cm&&h.some(c=>!c.clued&&st.cm.includes(c.o))?` (chop-moved slots: ${h.map((c,k)=>!c.clued&&st.cm.includes(c.o)?k+1:0).filter(Boolean).join(",")})`:""}\n`);
  t+=`Next to act: ${game.names[st.cur]}\n`;

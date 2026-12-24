@@ -17,6 +17,12 @@ If hanab.live won't let the page fetch a game, open `hanab.live/export/NUMBER`, 
 
 Up to your level, the debrief tracks the common chop moves: Trash Chop Move and 5's Chop Move (level 4), Tempo Clue Chop Move (level 6), and Scream and Shout Discards (level 7). Chop-moved cards get a white edge and "cm" under them, the chop label skips them, and clue focus treats them as already clued. If a player wrote "cm" on a card in the game, discarding past it isn't flagged. Order Chop Moves and the higher-level ones aren't tracked.
 
+## Coach's marks and hypotheticals
+
+Each turn, the debrief shows the coach's own marks as they change ("Coach's marks this turn"), like notes on hanab.live: **cm** chop-moved, **f** should blind-play (from a finesse), **kt** known trash. Players' real notes (📝) come from hanab.live, which only keeps them as they stood at the end of the game.
+
+**🧪 Try a different move** starts a hypothetical line from the turn you're on: play, discard or clue for whoever is to act, see the coach's read, undo, and go back to the real game. A move made after stepping back replaces the moves after it.
+
 ## My habits
 
 Type your hanab.live name and press **Check my last 10 games**. It loads your last 10 No Variant games, counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
