@@ -4,9 +4,9 @@ A debrief helper for H-Group Hanabi conventions. Live at https://gdrutz-blip.git
 
 ## Debrief a game
 
-1. Paste a hanab.live replay link (like `hanab.live/replay/1234567`) or just the game number, and press Load. Or open "My recent games", type your hanab.live name and pick one.
+1. Paste a hanab.live replay link (like `hanab.live/replay/1234567`) or just the game number, and press Load. Or open "My recent games": type your hanab.live name, open your history, copy the whole page (Ctrl+A, Ctrl+C), paste it in, and pick a game. hanab.live doesn't let other sites fetch your game list, so the paste is the only way.
 2. The summary shows the score and every flagged moment (misplays, lost critical cards, cards touched twice, nice blind-plays). Tap one to jump there.
-3. Step with ◀ ▶ or the arrow keys. "What happened here" gives a quick read of each clue (play, save, finesse, prompt, bluff…) with the rule cited.
+3. Step with ◀ ▶ or the arrow keys. On a desktop screen the board and hands, "What happened here" and the list of flagged moments sit side by side, so you can step turn by turn without scrolling. "What happened here" gives a quick read of each clue (play, save, finesse, prompt, bluff, double bluff…) with the rule cited. If you disagree, press **🙋 I disagree**: it starts a question to the judge with that turn and the coach's read filled in.
 4. "Copy link to this turn" makes a link that opens the game at that turn.
 
 If hanab.live won't let the page fetch a game, open `hanab.live/export/NUMBER`, copy the whole page and paste it under "Paste a game instead". No variants yet.
@@ -25,7 +25,7 @@ Each turn, the debrief shows the coach's own marks as they change ("Coach's mark
 
 ## My habits
 
-Type your hanab.live name and press **Check my last 10 games**. It loads your last 10 No Variant games (if hanab.live won't send the list, it asks you to paste your history page), counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
+Type your hanab.live name, open your history with the link, copy the whole page, paste it in and press **Check my last 10 games**. It loads your last 10 No Variant games from the paste, counts what got flagged on your own moves (up to your level), and links each one to its rule's yes and no examples and to the turns where it happened. It's a rough guide.
 
 ## My level
 

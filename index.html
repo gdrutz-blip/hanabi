@@ -4,7 +4,7 @@
 <meta name="claude:search" content="A Hanabi debrief helper for H-Group conventions. Load a hanab.live game by link or number, step through it with key moments flagged and the rule cited, learn each level with yes and no examples, and ask Claude for a ruling.">
 <style>
 :root{--bg:#0f1b2d;--panel:#182842;--ink:#eef2f8;--mute:#9fb0c8;--line:#2c4066;--accent:#ffb547;--good:#4cc27a;--bad:#ff6b6b;--warn:#ffb547}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:12px;max-width:860px;margin:auto}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:12px;max-width:1560px;margin:auto}
 button,select,input,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 textarea,input[type=text]{width:100%}button{cursor:pointer}button.go{background:var(--accent);color:#1b1300;border:0;font-weight:700}button:disabled{opacity:.45}
 a{color:var(--accent)}
@@ -35,7 +35,15 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .tag.y{background:var(--good);color:#04210f}.tag.n{background:var(--bad);color:#2b0505}
 .rule{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#132239}
 [hidden]{display:none!important}
-.hypo{border-color:#b48cff}.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
+.hypo{border-color:#b48cff}
+#stepbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px;margin-bottom:6px}
+.play{display:grid;gap:10px;grid-template-columns:1fr;grid-template-areas:"game" "board" "notes"}
+#colGame{grid-area:game}#colBoard{grid-area:board}#colNotes{grid-area:notes}
+.moments button.cur{border-color:var(--accent)}.btn{display:inline-block;padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--panel)}
+@media(min-width:900px){.play{grid-template-columns:minmax(360px,1fr) minmax(340px,1fr);grid-template-areas:"board notes" "game game";align-items:start}
+ #colNotes{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}}
+@media(min-width:1300px){.play{grid-template-columns:minmax(380px,1.05fr) minmax(380px,1fr) 300px;grid-template-areas:"board notes game"}
+ #colGame{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}#colGame .moments{max-height:none}}.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
 </style></head><body>
 <h1>Hanabi Judge</h1>
 <nav><button data-t="table" class="on">Debrief a game</button><button data-t="habits">My habits</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
@@ -47,7 +55,10 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
   <div class="row"><input type="text" id="gid" class="grow" placeholder="Paste a hanab.live replay link or game number"><button class="go" id="load">Load</button></div>
   <div id="loadMsg" class="mute" style="margin-top:6px"></div>
   <details id="recentBox"><summary>My recent games</summary>
-   <div class="row"><input type="text" id="uname" class="grow" placeholder="Your hanab.live name"><button id="recent">Show my games</button></div>
+   <p class="mute">hanab.live won't let this page fetch your game list, so it takes one copy and paste.</p>
+   <div class="row"><input type="text" id="uname" class="grow" placeholder="Your hanab.live name"><a id="ulink" class="btn" target="_blank" rel="noopener" hidden>Open my hanab.live history</a></div>
+   <p class="mute">On that page press Ctrl+A then Ctrl+C, come back and paste it here. Then pick a game.</p>
+   <textarea id="rpaste" rows="2" placeholder="Paste your hanab.live history page here"></textarea>
    <div id="recentList" class="moments" style="margin-top:6px"></div>
   </details>
   <details id="pasteBox"><summary>Paste a game instead</summary>
@@ -66,16 +77,17 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  </div>
 
  <div id="board" hidden>
-  <div class="panel" id="summary"></div>
-  <div class="row" style="margin-bottom:8px"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label></div>
-  <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button><button id="hypoBtn">🧪 Try a different move</button></div>
+  <div id="stepbar">
+   <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button><button id="hypoBtn">🧪 Try a different move</button></div>
+   <div class="row mute"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label><span id="shareMsg"></span><span>Left and right arrow keys step through turns.</span></div>
+  </div>
   <div class="panel hypo" id="hypoBox" hidden>
    <div class="row"><b>🧪 Hypothetical</b><span class="mute" id="hypoFrom"></span><button id="hUndo">Undo</button><button id="hExit">Back to the real game</button></div>
    <div id="hAct" style="margin-top:6px"></div><div class="mute" id="hMsg"></div>
   </div>
-  <div class="mute" id="shareMsg"></div>
-  <div class="panel" id="state"></div>
-  <div class="panel" id="readBox"></div>
+  <div class="play">
+   <div id="colBoard"><div class="panel" id="state"></div></div>
+   <div id="colNotes"><div class="panel" id="readBox"></div>
   <div class="panel">
    <h2 style="margin-top:0">Ask the judge</h2>
    <div class="row"><label><input type="checkbox" id="after" checked> Include what happened next</label></div>
@@ -84,12 +96,18 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
    <textarea id="copyOut" rows="5" hidden readonly></textarea>
    <div id="chat"></div>
   </div>
+   </div>
+   <div id="colGame"><div class="panel" id="summary"></div></div>
+  </div>
  </div>
 </section>
 
 <section id="habits" hidden>
- <div class="row"><input type="text" id="hname" class="grow" placeholder="Your hanab.live name"><button class="go" id="hgo">Check my last 10 games</button></div>
- <p class="mute">I load your last 10 No Variant games and count what got flagged on your own moves, up to your level. It's a rough guide: the coach can misread a clever move.</p>
+ <div class="row"><input type="text" id="hname" class="grow" placeholder="Your hanab.live name"><a id="hlink" class="btn" target="_blank" rel="noopener" hidden>Open my hanab.live history</a></div>
+ <p class="mute">hanab.live won't let this page fetch your game list. So open your history, press Ctrl+A then Ctrl+C (on a phone: select all, copy), and paste it here. I'll use your last 10 No Variant games.</p>
+ <textarea id="hpaste" rows="3" placeholder="Paste your hanab.live history page, or game numbers"></textarea>
+ <div class="row"><button class="go" id="hgo">Check my last 10 games</button><span class="mute" id="hpmsg"></span></div>
+ <p class="mute">I count what got flagged on your own moves, up to your level. It's a rough guide: the coach can misread a clever move.</p>
  <div id="hview"></div>
 </section>
 
@@ -323,8 +341,23 @@ function readClue(b,L,idx){
   out.read={text,rules:r,marks:chain.filter(x=>/finesse/.test(x.type)).map(x=>b.hands[x.p][x.i].o)};return out;
  }
  const nx=frames[idx+1]&&frames[idx+1].last,nb=(by+1)%n,bf=nb!==to?fpos(b.hands[nb]):-1;
- if(lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf&&nx.card.s!==f.s){
-  out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see, and ${nm(nb)} blind-played ${cn(nx.card)} from their finesse position next. That fits a Bluff${f.r===3&&L.rank===3&&lv>=13?" (a 3 Bluff)":""}: ${nm(to)} should treat the clued card as one away, not playable. It could also be the start of a Layered Finesse.`,rules:[["The Bluff",11]].concat(f.r===3&&lv>=13?[["The 3 Bluff",13]]:[]).concat([["The Layered Finesse",5]])};return out;
+ const bobBlind=lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf;
+ if(bobBlind){
+  const st1=b.stacks.slice();st1[nx.card.s]=Math.max(st1[nx.card.s],nx.card.r);
+  const oneAway=st1[f.s]===f.r-2,nc=(by+2)%n,mid=frames[idx+1],nx2=frames[idx+2]&&frames[idx+2].last;
+  const cf=mid&&nc!==by?fpos(mid.hands[nc]):-1;
+  const cathyBlind=cf>=0&&nx2&&nx2.kind==="play"&&nx2.by===nc&&!nx2.card.clued&&!nx2.misplay&&nx2.slot===cf;
+  if(!oneAway&&cathyBlind){
+   const self=nc===to,hard=L.rank!=null&&(nx.card.s===f.s||nx2.card.s===f.s);
+   out.read={text:`Double Bluff. ${cn(f)} (${slot}) doesn't connect, and even after ${nm(nb)}'s ${cn(nx.card)} it isn't one away, so it isn't a legal target for a single Bluff. That tells the next player to blind-play too: ${nm(nc)}${self?", who got the clue,":""} blind-played ${cn(nx2.card)} from their finesse position${self?" (their half works like a Self-Bluff)":""}. Two blind-plays right after the clue, so ${nm(to)}'s clued card is not playable yet${hard?`, and since a blind-played card was ${SN[f.s]}, it can be any ${f.r} (a Hard Double Bluff)`:""}.${lv<15?" Double Bluffs are a level 15 move, above the level you set.":""}`,
+    rules:[["The Double Bluff",15]].concat(hard?[["The Hard Double Bluff",15]]:[]).concat(self?[["The Self-Bluff",11]]:[]).concat([["The Bluff Seat",11]])};return out;
+  }
+  if(oneAway&&nx.card.s!==f.s){
+   out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see, and ${nm(nb)} blind-played ${cn(nx.card)} from their finesse position next. That fits a Bluff${f.r===3&&L.rank===3&&lv>=13?" (a 3 Bluff)":""}: ${nm(to)} should treat the clued card as one away, not playable. It could also be the start of a Layered Finesse.`,rules:[["The Bluff",11]].concat(f.r===3&&L.rank===3&&lv>=13?[["The 3 Bluff",13]]:[]).concat([["The Layered Finesse",5]])};return out;
+  }
+  if(!oneAway){
+   out.read={text:`${cn(f)} (${slot}) doesn't connect, and ${nm(nb)} blind-played ${cn(nx.card)} next. A plain Bluff needs a card that is one away, and ${cn(f)} isn't, so ${lv>=15?`${nm(nc)} was meant to blind-play too (a Double Bluff), unless it's`:"it may be"} a Layered Finesse or a mis-clue. Worth asking ${nm(by)} what they meant.`,rules:(lv>=15?[["The Double Bluff",15]]:[]).concat([["The Bluff",11],["The Layered Finesse",5]])};return out;
+  }
  }
  if(I.focus===I.chop){out.read={text:`The focus is the chop card, ${cn(f)}, but it isn't playable and doesn't need saving. Worth asking ${nm(by)} what they meant.`,rules:[["Save Clues",1],["Clue Focus",1]]};return out}
  out.read={text:`${cn(f)} (${slot}) doesn't connect through cards I can see (missing ${missing.map(x=>cn({s:f.s,r:x.k})).join(", ")}). It could be a Layered Finesse${lv>=11?", a Bluff":""} or a mis-clue. Worth asking ${nm(by)} what they meant.`,rules:[["The Layered Finesse",5]].concat(lv>=11?[["The Bluff",11]]:[])};
@@ -423,16 +456,28 @@ function coachNotes(){
 /* ---------- my habits ---------- */
 let habitsRun=0;
 const pasteIds=t=>[...new Set([...String(t).matchAll(/(?:#|replay\/|export\/|\b)(\d{5,9})\b/g)].map(m=>m[1]))];
+const histRows=t=>{t=String(t);const ms=[...t.matchAll(/#(\d{5,9})\b/g)];
+ if(!ms.length)return pasteIds(t).map(id=>({id}));
+ const seen=new Set(),out=[];
+ ms.forEach((m,k)=>{const id=m[1];if(seen.has(id))return;seen.add(id);
+  const before=t.slice(k?ms[k-1].index+ms[k-1][0].length:0,m.index),after=t.slice(m.index+m[0].length,k+1<ms.length?ms[k+1].index:t.length);
+  const sc=[...before.matchAll(/(\d{1,2})\s*\/\s*(\d{1,2})/g)].pop();
+  const variant=sc?before.slice(sc.index+sc[0].length).replace(/\s+/g," ").trim():"";
+  const w=after.match(/with\s+([^\t\n]+?)(?=\t|\n|\s{2,}|\s+\d{1,2}:\d{2}|\s+Replay|\s+Today|\s+Yesterday|$)/i);
+  out.push({id,score:sc?+sc[1]:null,max:sc?+sc[2]:null,variant,with:w?w[1].trim():""})});
+ return out};
+const noVar=r=>!r.variant||/^no variant$/i.test(r.variant);
+const histLink=u=>`https://hanab.live/history/${encodeURIComponent(u)}`;
+function nameLinks(){for(const [i,l] of [["uname","ulink"],["hname","hlink"]]){const u=$(i).value.trim();$(l).hidden=!u;if(u)$(l).href=histLink(u)}}
 async function runHabits(ids){
- const u=$("hname").value.trim(),v=$("hview");if(!u)return;store.set("uname",u);$("uname").value=u;const run=++habitsRun;
+ const u=$("hname").value.trim(),v=$("hview");
+ if(!u){$("hpmsg").textContent="Type your hanab.live name first.";$("hname").focus();return}
+ store.set("uname",u);$("uname").value=u;nameLinks();
+ if(!ids){const rows=histRows($("hpaste").value).filter(noVar);ids=rows.map(r=>r.id);
+  if(!ids.length){$("hpmsg").innerHTML=`Paste your history first: <a href="${histLink(u)}" target="_blank" rel="noopener">open it here</a>, press Ctrl+A then Ctrl+C, and paste it in the box.`;return}}
+ $("hpmsg").textContent="";const run=++habitsRun;
  v.innerHTML='<p class="mute">Looking up your games…</p>';
- let list;
- if(ids)list=ids.slice(0,10).map(id=>({gameId:id}));
- else try{const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);const j=await r.json();list=(j.games||j.rows||[]).filter(g=>(g.variantName||g.variant||"No Variant")==="No Variant").slice(0,10)}
- catch(e){v.innerHTML=`<p>hanab.live won't send me your game list from this page, but it will send the games themselves.</p>
-  <p class="mute">Open <a href="https://hanab.live/history/${encodeURIComponent(u)}" target="_blank" rel="noopener">your hanab.live history</a>, press Ctrl+A then Ctrl+C (on a phone: select all, copy), and paste it here. I'll pick out the game numbers.</p>
-  <textarea id="hpaste" rows="3" placeholder="Paste your history page, or game numbers"></textarea><div class="row"><button class="go" id="hpgo">Use these games</button></div>`;
-  $("hpgo").onclick=()=>{const ids=pasteIds($("hpaste").value);if(!ids.length){$("hpaste").placeholder="I didn't find any game numbers in that. Try copying the page again.";$("hpaste").value="";return}runHabits(ids)};return}
+ const list=ids.slice(0,10).map(id=>({gameId:id}));
  if(!list.length){v.innerHTML='<p class="mute">No No Variant games found for that name.</p>';return}
  await rulesReady;
  const tally=new Map(),good={n:0,at:[]},used=[];let moves=0;
@@ -468,6 +513,8 @@ async function runHabits(ids){
 }
 $("hname").value=store.get("uname","");
 $("hgo").onclick=()=>runHabits();$("hname").onkeydown=e=>{if(e.key==="Enter")runHabits()};
+$("hname").oninput=()=>{store.set("uname",$("hname").value.trim());$("uname").value=$("hname").value;nameLinks()};
+$("hpaste").oninput=()=>{$("rpaste").value=$("hpaste").value;showRecent();$("hpmsg").textContent=""};
 $("hview").onclick=e=>{
  const j=e.target.closest("[data-hjump]");if(j){const [id,t]=j.dataset.hjump.split(":");tab("table");$("gid").value=id;loadId(id,+t);return}
  const p=e.target.closest("[data-practice]");if(p){const s=rules.find(x=>x.id===p.dataset.practice);if(!s)return;const ex=levels&&levels.find(x=>x.id===s.id);
@@ -501,8 +548,8 @@ function render(){
   h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
    const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cnS[c.o]?" "+cnS[c.o]:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
- h+=`<div class="mute">Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game. Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div>`;
- $("state").innerHTML=h;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
+ h+=`<div class="mute">Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div><details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game.</details>`;
+ const lg=$("state").querySelector("details"),lgOpen=lg&&lg.open;$("state").innerHTML=h;if(lgOpen)$("state").querySelector("details").open=true;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
  if(!pos)r+=`<p class="mute">Step forward with ▶ or the right arrow key. ⏭ jumps to the next flagged moment.</p>`;
@@ -511,10 +558,22 @@ function render(){
   if(an.read)r+=`<div class="flag read"><b>🔎 Quick read:</b> ${esc(an.read.text)}<div>${an.read.rules.map(chip).join("")}</div></div>`;
   for(const f of an.flags.filter(flagOk))r+=`<div class="flag ${f.sev}"><b>${f.icon} ${esc(f.title)}:</b> ${esc(f.text)}<div>${(f.rules||[]).map(chip).join("")}</div></div>`;
   if(!an.read&&!an.flags.filter(flagOk).length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
+  if(an.read||an.flags.filter(flagOk).length)r+=`<div class="row"><button id="disagree" title="Puts a question to the judge below, with this turn">🙋 I disagree</button></div>`;
  }
  $("readBox").innerHTML=r;
+ if($("disagree"))$("disagree").onclick=disagree;
+ $("summary").querySelectorAll("[data-jump]").forEach(b=>b.classList.toggle("cur",+b.dataset.jump===pos));
+ {const cur=$("summary").querySelector(".cur"),box=cur&&cur.parentElement,sc=box&&(box.scrollHeight>box.clientHeight?box:$("colGame"));
+  if(cur&&sc&&sc.scrollHeight>sc.clientHeight){const top=cur.offsetTop-sc.offsetTop;if(top<sc.scrollTop||top>sc.scrollTop+sc.clientHeight-30)sc.scrollTop=top-40}}
  hypoUI();
  if(game.id&&!hypo){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
+}
+function disagree(){
+ const an=frames[pos]&&frames[pos].an;if(!an)return;
+ const said=an.read?an.read.text:an.flags.filter(flagOk).map(f=>f.title+": "+f.text).join(" ");
+ const q=$("q");q.value=`At turn ${pos}, the coach says: "${said}" I think this was actually ___ because ___. Who's right, and what should each player have done?`;
+ $("after").checked=true;q.focus();const i=q.value.indexOf("___");try{q.setSelectionRange(i,i+3)}catch(e){}
+ $("status").textContent="Fill in the blanks, then press Get a ruling.";
 }
 /* ---------- hypothetical ---------- */
 let hypo=null;
@@ -577,16 +636,14 @@ async function loadId(id,turn){
 $("load").onclick=()=>{const t=$("gid").value;if(t.trim().startsWith("{")){loadText(t);return}const id=gameIdFrom(t);if(!id){$("loadMsg").textContent="Paste a hanab.live link (like hanab.live/replay/1234567) or just the game number.";return}loadId(id,0)};
 $("gid").onkeydown=e=>{if(e.key==="Enter")$("load").click()};
 $("loadPaste").onclick=()=>{const t=$("paste").value,m=t.match(/"(?:databaseID|id)"\s*:\s*(\d+)/);loadText(t,m?m[1]:null)};
-$("uname").value=store.get("uname","");
-$("recent").onclick=async()=>{
- const u=$("uname").value.trim();if(!u)return;store.set("uname",u);$("recentList").innerHTML='<span class="mute">Looking…</span>';
- try{
-  const r=await fetch(`https://hanab.live/api/v1/history/${encodeURIComponent(u)}`);if(!r.ok)throw Error(r.status);
-  const j=await r.json(),list=(j.games||j.rows||[]).slice(0,20);
-  $("recentList").innerHTML=list.map(g=>{const v=g.variantName||g.variant||"No Variant",ok=v==="No Variant",d=new Date(g.finishedAt||g.datetimeFinished||0),pl=Array.isArray(g.playerNames)?g.playerNames.join(", "):String(g.users||"");
-   return `<button data-gid="${esc(g.gameId??g.id)}" ${ok?"":"disabled"}>${isNaN(d)?"":d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "}${esc(pl)} · ${esc(g.score)}/${esc(g.maxScore||25)}${ok?"":" · "+esc(v)+" (not supported yet)"}</button>`}).join("")||'<span class="mute">No games found for that name.</span>';
- }catch(e){$("recentList").innerHTML=`<span class="mute">I couldn't fetch the list from here. <a href="https://hanab.live/history/${encodeURIComponent(u)}" target="_blank" rel="noopener">See your games on hanab.live</a> and paste a game number above.</span>`}
-};
+$("uname").value=store.get("uname","");nameLinks();
+function showRecent(){
+ const t=$("rpaste").value,box=$("recentList");if(!t.trim()){box.innerHTML="";return}
+ const rows=histRows(t).slice(0,30);
+ box.innerHTML=rows.map(r=>{const ok=noVar(r);return `<button data-gid="${esc(r.id)}" ${ok?"":"disabled"}>Game ${esc(r.id)}${r.score!=null?` · ${r.score}/${r.max}`:""}${r.with?" · with "+esc(r.with):""}${ok?"":" · "+esc(r.variant)+" (not supported yet)"}</button>`}).join("")||'<span class="mute">I didn\'t find any game numbers in that. Try copying the whole history page again.</span>';
+}
+$("uname").oninput=()=>{store.set("uname",$("uname").value.trim());$("hname").value=$("uname").value;nameLinks()};
+$("rpaste").oninput=()=>{$("hpaste").value=$("rpaste").value;showRecent()};
 $("recentList").onclick=e=>{const b=e.target.closest("[data-gid]");if(b){$("gid").value=b.dataset.gid;loadId(b.dataset.gid,0)}};
 $("sample").onclick=()=>{
  const c=x=>({suitIndex:S.indexOf(x[0]),rank:+x[1]});
