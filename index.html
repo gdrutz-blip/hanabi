@@ -574,8 +574,8 @@ function render(){
  $("readBox").innerHTML=r;
  if($("disagree"))$("disagree").onclick=disagree;
  $("summary").querySelectorAll("[data-jump]").forEach(b=>b.classList.toggle("cur",+b.dataset.jump===pos));
- {const cur=$("summary").querySelector(".cur"),box=cur&&cur.parentElement,sc=box&&(box.scrollHeight>box.clientHeight?box:$("colGame"));
-  if(cur&&sc&&sc.scrollHeight>sc.clientHeight){const top=cur.offsetTop-sc.offsetTop;if(top<sc.scrollTop||top>sc.scrollTop+sc.clientHeight-30)sc.scrollTop=top-40}}
+ {const cur=$("summary").querySelector(".cur"),box=cur&&cur.parentElement,sc=box&&(box.scrollHeight>box.clientHeight?box:$("colLeft"));
+  if(cur&&sc&&sc.scrollHeight>sc.clientHeight){const cr=cur.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(cr.top<sr.top||cr.bottom>sr.bottom)sc.scrollTop+=cr.top-sr.top-sr.height/2}}
  hypoUI();
  if(game.id&&!hypo){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
 }
@@ -624,7 +624,7 @@ function show(g,f,start){
  turnOpts();
  $("board").hidden=false;$("loadBox").classList.add("compact");$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
  $("summary").innerHTML=summaryHTML();pos=Math.max(0,Math.min(f.length-1,start));render();
- $("summary").scrollIntoView({behavior:"smooth",block:"start"});
+ $("stepbar").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadText(t,id,turn){
  try{const g=parseGame(t);g.id=id||null;const f=replay(g);show(g,f,turn??0);$("loadMsg").textContent="";return true}
