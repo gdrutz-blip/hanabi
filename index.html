@@ -350,7 +350,7 @@ function readClue(b,L,idx){
  const bobBlind=lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf;
  if(bobBlind){
   const st1=b.stacks.slice();st1[nx.card.s]=Math.max(st1[nx.card.s],nx.card.r);
-  const oneAway=I.fresh.some(i=>st1[h[i].s]===h[i].r-2),nc=(by+2)%n,mid=frames[idx+1],nx2=frames[idx+2]&&frames[idx+2].last;
+  const gap=k=>chain.filter(x=>x.k>st1[f.s]&&x.k<k&&!/prompt/.test(x.type)).length,oneAway=gap(f.r)===1||I.fresh.some(i=>st1[h[i].s]===h[i].r-2),nc=(by+2)%n,mid=frames[idx+1],nx2=frames[idx+2]&&frames[idx+2].last;
   const cf=mid&&nc!==by?fpos(mid.hands[nc]):-1;
   const cathyBlind=cf>=0&&nx2&&nx2.kind==="play"&&nx2.by===nc&&!nx2.card.clued&&!nx2.misplay&&nx2.slot===cf;
   if(!oneAway&&cathyBlind){
