@@ -37,13 +37,19 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 [hidden]{display:none!important}
 .hypo{border-color:#b48cff}
 #stepbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px;margin-bottom:6px}
-.play{display:grid;gap:10px;grid-template-columns:1fr;grid-template-areas:"game" "board" "notes"}
-#colGame{grid-area:game}#colBoard{grid-area:board}#colNotes{grid-area:notes}
+.play{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "board" "notes" "game"}
+#colLeft{display:contents}#side{grid-area:side}#colGame{grid-area:game}#colBoard{grid-area:board}#colNotes{grid-area:notes}
 .moments button.cur{border-color:var(--accent)}.btn{display:inline-block;padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--panel)}
-@media(min-width:900px){.play{grid-template-columns:minmax(360px,1fr) minmax(340px,1fr);grid-template-areas:"board notes" "game game";align-items:start}
+.log{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-bottom:8px}.log button{text-align:left;border:0;background:none;padding:1px 4px;color:var(--mute)}.log button.now{color:var(--ink);font-weight:700;background:#0e1829}
+.bigstacks{display:flex;gap:6px;margin:4px 0 8px}.bigstacks .card{width:50px;min-height:68px}
+#slider{width:100%;accent-color:var(--accent);margin:4px 0}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:14px}.stats b{font-size:16px}
+.disc{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}.discrow{display:flex;gap:3px;margin-right:10px}
+#loadBox.compact h2,#loadBox.compact details,#loadBox.compact #loadMsg{display:none}#loadBox.compact{padding:6px 10px}#moreLoad{display:none}#loadBox.compact #moreLoad{display:inline-block}
+@media(min-width:900px){.play{grid-template-columns:minmax(380px,1fr) minmax(340px,1fr);grid-template-areas:"side notes" "board notes" "game game";align-items:start}
  #colNotes{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}}
-@media(min-width:1300px){.play{grid-template-columns:minmax(380px,1.05fr) minmax(380px,1fr) 300px;grid-template-areas:"board notes game"}
- #colGame{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}#colGame .moments{max-height:none}}.mybar{margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.ahead{opacity:.6}
+@media(min-width:1300px){.play{grid-template-columns:300px minmax(400px,1.1fr) minmax(360px,1fr);grid-template-areas:"left board notes"}
+ #colLeft{display:block;grid-area:left;position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}#colGame .moments{max-height:none}}
 </style></head><body>
 <h1>Hanabi Judge</h1>
 <nav><button data-t="table" class="on">Debrief a game</button><button data-t="habits">My habits</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
@@ -52,7 +58,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 <section id="table">
  <div class="panel" id="loadBox">
   <h2 style="margin-top:0">Load a game</h2>
-  <div class="row"><input type="text" id="gid" class="grow" placeholder="Paste a hanab.live replay link or game number"><button class="go" id="load">Load</button></div>
+  <div class="row"><input type="text" id="gid" class="grow" placeholder="Paste a hanab.live replay link or game number"><button class="go" id="load">Load</button><button id="moreLoad">More ways to load</button></div>
   <div id="loadMsg" class="mute" style="margin-top:6px"></div>
   <details id="recentBox"><summary>My recent games</summary>
    <p class="mute">hanab.live won't let this page fetch your game list, so it takes one copy and paste.</p>
@@ -86,6 +92,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
    <div id="hAct" style="margin-top:6px"></div><div class="mute" id="hMsg"></div>
   </div>
   <div class="play">
+   <div id="colLeft"><div class="panel" id="side"></div><div id="colGame"><div class="panel" id="summary"></div></div></div>
    <div id="colBoard"><div class="panel" id="state"></div></div>
    <div id="colNotes"><div class="panel" id="readBox"></div>
   <div class="panel">
@@ -97,7 +104,6 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
    <div id="chat"></div>
   </div>
    </div>
-   <div id="colGame"><div class="panel" id="summary"></div></div>
   </div>
  </div>
 </section>
@@ -540,15 +546,20 @@ function summaryHTML(){
 function render(){
  if(rules&&!game.analyzed){analyzeAll();game.analyzed=true;$("summary").innerHTML=summaryHTML()}
  const st=frames[pos],hide=$("hideOwn").checked;
- const stacks=st.stacks.map((v,i)=>`<div class="card sm c${S[i]}">${v}</div>`).join("");
- let h=`<div class="row">${stacks}<span class="mute">clues ${st.clues} · strikes ${st.strikes}${game.manual?"":` · best possible ${maxScore(st)}`}</span></div><p><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
+ {const from=Math.max(1,pos-7);let lg="";for(let i=from;i<=pos;i++)lg+=`<button data-go="${i}" class="${i===pos?"now":""}">${i}. ${esc(frames[i].last.text)}</button>`;
+  $("side").innerHTML=`<div class="log">${lg||'<span class="mute">Start of game. Step forward with ▶ or the right arrow key.</span>'}</div><div class="bigstacks">${st.stacks.map((v,i)=>`<div class="card c${S[i]}">${v}<small>${SN[i]}</small></div>`).join("")}</div>
+  <input type="range" id="slider" min="0" max="${frames.length-1}" value="${pos}" aria-label="Turn">
+  <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute">/ ${maxScore(st)} possible</span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b>${st.strikes?"❌".repeat(st.strikes):"0"}</b></div>`;
+  $("slider").oninput=e=>go(+e.target.value);}
+ let h=`<p style="margin-top:0"><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
  const cmS=new Set(st.cm||[]),cnS=st.cn||{};
  if(st.cnNew&&st.cnNew.length)h+=`<p class="mute">🧭 Coach's marks this turn: ${esc(st.cnNew.join(" · "))}</p>`;
  st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
   h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
    const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cnS[c.o]?" "+cnS[c.o]:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
- h+=`<div class="mute">Discards: ${esc(st.discards.slice().sort().join(" ")||"none")}</div><details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game.</details>`;
+ const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
+ h+=`<div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}<details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game.</details>`;
  const lg=$("state").querySelector("details"),lgOpen=lg&&lg.open;$("state").innerHTML=h;if(lgOpen)$("state").querySelector("details").open=true;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
@@ -611,7 +622,7 @@ function go(p){pos=Math.max(0,Math.min(frames.length-1,p));resetChat();render()}
 function show(g,f,start){
  hypo=null;game=g;frames=f;resetChat();moments=[];$("hMsg").textContent="";
  turnOpts();
- $("board").hidden=false;$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
+ $("board").hidden=false;$("loadBox").classList.add("compact");$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
  $("summary").innerHTML=summaryHTML();pos=Math.max(0,Math.min(f.length-1,start));render();
  $("summary").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -657,6 +668,8 @@ $("prev").onclick=()=>go(pos-1);$("next").onclick=()=>go(pos+1);
 $("prevF").onclick=()=>{const m=moments.filter(m=>m.i<pos).pop();if(m)go(m.i)};
 $("nextF").onclick=()=>{const m=moments.find(m=>m.i>pos);if(m)go(m.i)};
 $("turn").onchange=e=>go(+e.target.value);
+$("side").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(+b.dataset.go)};
+$("moreLoad").onclick=()=>{$("loadBox").classList.remove("compact")};
 $("summary").onclick=e=>{const b=e.target.closest("[data-jump]");if(b)go(+b.dataset.jump)};
 $("hideOwn").onchange=()=>game&&render();
 document.addEventListener("keydown",e=>{if(!game||$("board").hidden||$("table").hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")go(pos+1);if(e.key==="ArrowLeft")go(pos-1)});
