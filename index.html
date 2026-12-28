@@ -19,7 +19,7 @@ nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}nav button.on{border-
 .card.cmv{border-color:#fff}.card.clued{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.card.hit{outline:3px dashed #fff;outline-offset:3px}
 .cr{background:#c0302b}.cy{background:#c7a008}.cg{background:#1e8a3a}.cb{background:#1f5fc4}.cp{background:#7a3fb0}
 .col{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:60px}
-.note{font-size:10px;color:#ffe3a8;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.told{color:#ffb44a}.note{font-size:10px;color:#ffe3a8;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md p{margin:6px 0}.md ul{margin:4px 0;padding-left:18px}.md code{background:#0004;padding:0 4px;border-radius:4px}
 .cite{padding:1px 7px;font-size:12px;border-color:var(--accent);color:var(--accent);margin:2px 2px 0 0}
 .ex{background:#0e1829;border-radius:10px;padding:8px;overflow-x:auto;margin:8px 0}
@@ -546,6 +546,13 @@ $("hview").onclick=e=>{
 };
 
 /* ---------- table ---------- */
+function noteFrom(o){
+ if(!frames.noteFrom){const m={},touch={},left={},seen={};let lastClue=0;const clueAt=[];
+  frames.forEach((f,i)=>{const inHand=new Set();f.hands.forEach(h=>h.forEach(c=>{inHand.add(c.o);seen[c.o]=1}));
+   if(f.last&&f.last.kind==="clue"){clueAt.push(i);f.last.touched.forEach(x=>{if(touch[x]==null)touch[x]=i})}
+   Object.keys(seen).forEach(x=>{if(!inHand.has(+x)&&left[x]==null)left[x]=i})});
+  frames.noteFrom=x=>{if(touch[x]!=null)return touch[x];const end=left[x]??frames.length;let b=-1;clueAt.forEach(i=>{if(i<end)b=i});return b<0?0:b};}
+ return frames.noteFrom(o)}
 function cardHTML(c,extra,cls="",note=""){
  const known=c.s>=0;
  return `<div class="col"><div class="card ${known?"c"+S[c.s]:""} ${c.clued?"clued":""} ${cls}">${known?c.r:"?"}<small>${known?SN[c.s]:""}</small></div><span class="mute">${extra||""}</span>${note?`<span class="note" title="${esc(note)}">📝${esc(note)}</span>`:""}</div>`;
@@ -572,11 +579,11 @@ function render(){
  if(st.cnNew&&st.cnNew.length)h+=`<p class="mute">🧭 Coach's marks this turn: ${esc(st.cnNew.join(" · "))}</p>`;
  st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
   h+=`<div>${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
-   const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cnS[c.o]?" "+cnS[c.o]:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
+   const told=[c.kc!=null?SN[c.kc]:"",c.kr??""].filter(x=>x!=="").join(" "),extra=`${i+1}${i===ch?" chop":""}${cnS[c.o]?" "+cnS[c.o]:""}`+(told?`<br><span class="told">clued ${told}</span>`:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]&&pos>=noteFrom(c.o)?game.notes[p][c.o]:"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
  const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
  h+=`<div class="mute">Played</div><div class="bigstacks">${st.stacks.map((v,i)=>`<div class="card c${S[i]}${v?"":" empty"}" title="${SN[i]}: ${v?v+" played":"nothing played"}">${v||"–"}<small>${SN[i]}</small></div>`).join("")}</div>`;
- h+=`<div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}<details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game.</details>`;
+ h+=`<div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}<details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under each card: its slot number, "chop" if it's the chop card, and "clued 4" or "clued green" for what clues have told that player about it. cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note. hanab.live only saves notes as they were at the end of the game, so a note shows from the turn a clue first touched its card (for a card never clued, from the last clue before it was played or discarded).</details>`;
  const lg=$("state").querySelector("details"),lgOpen=lg&&lg.open;$("state").innerHTML=h;if(lgOpen)$("state").querySelector("details").open=true;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
