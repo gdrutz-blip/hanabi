@@ -63,9 +63,9 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .card.face{justify-content:center}.card .rk{position:absolute;top:1px;left:5px;font-size:20px;line-height:1}.card .rk2{position:absolute;bottom:1px;right:5px;font-size:12px;line-height:1;transform:rotate(180deg)}.card .pip{font-size:22px;line-height:1}
 .card.unk .rk{position:static;font-size:24px}
 .card.clued{border-color:#ff9f1a;box-shadow:0 0 0 2px #ff9f1a}
-.seat{display:inline-block;margin:0 0 10px}.seat .hand{margin:4px 0 2px}.hname{border-top:1px solid rgba(255,255,255,.35);text-align:center;font-size:14px;padding-top:2px}.seat.now .hname{font-weight:700}
+.seat{display:table;margin:0 0 12px}.seat .hand{margin:4px 0 2px}.hname{border-top:1px solid rgba(255,255,255,.35);text-align:center;font-size:14px;padding-top:2px}.seat.now .hname{font-weight:700}
 .know{color:#b6f5c3}.know.new{color:#fff;font-weight:700}
-.discrow .card+.card{margin-left:-20px}.discrow .card{box-shadow:-1px 0 2px #0005}
+.discrow .card{justify-content:flex-start;align-items:flex-start;padding:1px 5px}.discrow .card+.card{margin-left:-20px}.discrow .card{box-shadow:-1px 0 2px #0005}
 .strikes{display:inline-flex;gap:4px}.strikes i{display:inline-block;width:20px;height:20px;border:2px solid #ff6b6b;border-radius:4px;font-style:normal;font-size:13px;line-height:16px;text-align:center;color:#ff6b6b}
 .bigstacks .card.empty{opacity:.35}
 </style></head><body>
@@ -589,7 +589,9 @@ const uniq=a=>[...new Set(a)],cols=A=>uniq(A.map(id=>Math.floor(id/10))),rks=A=>
 const orList=a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1],andList=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 // Short line under a clued card: what its owner can rule out.
 function knowLine(st,p,c){
- if(!c.clued||(c.kc!=null&&c.kr!=null))return"";const A=poss(st,p,c);if(A.length===1)return`knows ${SN[Math.floor(A[0]/10)]} ${A[0]%10}`;
+ if(!c.clued||(c.kc!=null&&c.kr!=null))return"";const A=poss(st,p,c),w=A.includes(c.s*10+c.r)?"":"⚠️ ";if(A.length===1)return`${w}knows ${SN[Math.floor(A[0]/10)]} ${A[0]%10}`;
+ const t=kl0(A,c);return t?w+t:""}
+function kl0(A,c){
  if(c.kr!=null){const C=cols(A);if(C.length===5)return"";return C.length<=2?C.map(x=>SN[x]).join(" or "):"not "+[0,1,2,3,4].filter(x=>!C.includes(x)).map(x=>SN[x]).join(", ")}
  if(c.kc!=null){const K=rks(A).sort();if(K.length===5)return"";return K.length<=2?K.join(" or "):"not "+[1,2,3,4,5].filter(x=>!K.includes(x)).join(", ")}
  return""}
@@ -608,7 +610,8 @@ function learned(i){
   let what;if(B.length===1)what=`is now known: ${SN[Math.floor(B[0]/10)]} ${B[0]%10}`;
   else{const gc=cols(A).filter(x=>!cols(B).includes(x)),gr=rks(A).filter(x=>!rks(B).includes(x));
    what=gc.length?`can't be ${orList(gc.map(x=>SN[x]))}`:gr.length?`can't be a ${orList(gr.sort())}`:`has fewer options (${B.length} left)`}
-  out.push({p,o:c.o,text:`${game.names[p]}'s ${name} (slot ${slot+1}) ${what}`,why:uniq(why)})}));
+  const real=c.s*10+c.r,bad=gone.includes(real);
+  out.push({p,o:c.o,text:`${game.names[p]}'s ${name} (slot ${slot+1}) ${what}`,why:uniq(why),bad:bad?`but it really is ${SN[c.s]} ${c.r}, so a clue touched a second copy of it`:""})}));
  return out}
 function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
@@ -645,7 +648,7 @@ function render(){
   if(an.read)r+=`<div class="flag read"><b>🔎 Quick read:</b> ${esc(an.read.text)}<div>${an.read.rules.map(chip).join("")}</div></div>`;
   for(const f of an.flags.filter(flagOk))r+=`<div class="flag ${f.sev}"><b>${f.icon} ${esc(f.title)}:</b> ${esc(f.text)}<div>${(f.rules||[]).map(chip).join("")}</div></div>`;
   if(!an.read&&!an.flags.filter(flagOk).length)r+=`<p class="mute">Nothing to flag on this move.</p>`;
-  r+=`<div class="flag info"><b>🧠 What the others now know</b>${lrn.length?`<ul>${lrn.map(x=>`<li>${esc(x.text)}${x.why.length?`, because ${esc(andList(x.why))}`:""}.</li>`).join("")}</ul>`:`<div class="mute">Nobody can rule anything new out about their clued cards.</div>`}<div>${chip(["Good Touch Principle",1])}</div></div>`;
+  r+=`<div class="flag info"><b>🧠 What the others now know</b>${lrn.length?`<ul>${lrn.map(x=>`<li>${esc(x.text)}${x.why.length?`, because ${esc(andList(x.why))}`:""}.${x.bad?` <b>⚠️ ${esc(x.bad[0].toUpperCase()+x.bad.slice(1))}.</b>`:""}</li>`).join("")}</ul>`:`<div class="mute">Nobody can rule anything new out about their clued cards.</div>`}<div>${chip(["Good Touch Principle",1])}</div></div>`;
   if(an.read||an.flags.filter(flagOk).length)r+=`<div class="row"><button id="disagree" title="Puts a question to the judge below, with this turn">🙋 I disagree</button></div>`;
  }
  $("readBox").innerHTML=r;
