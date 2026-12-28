@@ -365,7 +365,8 @@ function readClue(b,L,idx){
   if(types.has("self-finesse"))r.push(["The Self-Finesse",2]);
   if((types.has("prompt")||types.has("self-prompt"))&&blind)r.push(["The Prompt + Finesse",2]);
   if(blind>=3&&lv>=16){text+=` That's ${blind} blind-plays, which is a lot for a finesse. At your level, check Ejections${lv>=23?" and the 4 Charm":""}.`;r.push(["Ejections",16]);if(lv>=23)r.push(["The 4 Charm",23])}
-  out.read={text,rules:r,marks:chain.filter(x=>/finesse/.test(x.type)).map(x=>b.hands[x.p][x.i].o)};return out;
+  out.read={text,rules:r,marks:chain.filter(x=>/finesse/.test(x.type)).map(x=>b.hands[x.p][x.i].o),
+   fin:chain.filter(x=>/finesse/.test(x.type)).map(x=>({p:x.p,i:x.i,o:b.hands[x.p][x.i].o,s:f.s,r:x.k,self:x.type==="self-finesse"})),fo:f.o,to,fr:f.r,fs:f.s,kind:L.rank!=null?"rank":"color"};return out;
  }
  const nx=frames[idx+1]&&frames[idx+1].last,nb=(by+1)%n,bf=nb!==to?fpos(b.hands[nb]):-1;
  const bobBlind=lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf;
@@ -461,7 +462,16 @@ function analyzeAll(){
  if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
  trackCM();
  for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info"&&flagOk(f))moments.push({i,...f})})}
+ finKnow();
  coachNotes();
+}
+// After a finesse's last blind-play, the clue receiver knows their card exactly (number clue only).
+function finKnow(){
+ frames.forEach(f=>f.fk={});
+ for(let i=2;i<frames.length;i++){const L=frames[i].last,P=frames[i-1].an&&frames[i-1].an.read;
+  for(const k in frames[i-1].fk)frames[i].fk[k]=frames[i-1].fk[k];
+  if(L&&L.kind==="play"&&P&&P.fin&&P.kind==="rank"&&P.fin.length&&P.fin[P.fin.length-1].o===L.card.o&&!L.misplay){
+   frames[i].fk[P.fo]={id:P.fs*10+P.fr,by:L.by,card:L.card}}}
 }
 function coachNotes(){
  let cn={};frames[0].cn={};frames[0].cnNew=[];
@@ -580,9 +590,10 @@ function hiddenCard(c,extra,cls,note){return `<div class="col">${face(c.kc??-1,c
 // What a player can still think a clued card is, from their own seat: the clues on it (and the ones that missed it),
 // then Good Touch: not already played, and not a card they can see clued somewhere else.
 function poss(st,p,c){
+ const fk=st.fk&&st.fk[c.o];if(fk)return[fk.id];
  const base=[];for(let s=0;s<5;s++)for(let r=1;r<=5;r++){if(c.kc!=null&&s!==c.kc||c.kr!=null&&r!==c.kr||(c.nc||[]).includes(s)||(c.nr||[]).includes(r))continue;base.push(s*10+r)}
  if(!c.clued)return base;
- const seen=new Set();st.hands.forEach((h,q)=>h.forEach(x=>{if(x.o===c.o||!x.clued)return;if(q!==p)seen.add(x.s*10+x.r);else if(x.kc!=null&&x.kr!=null)seen.add(x.kc*10+x.kr)}));
+ const seen=new Set();st.hands.forEach((h,q)=>h.forEach(x=>{if(x.o===c.o||!x.clued)return;if(q!==p)seen.add(x.s*10+x.r);else if(x.kc!=null&&x.kr!=null)seen.add(x.kc*10+x.kr);else if(st.fk&&st.fk[x.o])seen.add(st.fk[x.o].id)}));
  const gt=base.filter(id=>id%10>st.stacks[Math.floor(id/10)]&&!seen.has(id));
  return gt.length?gt:base}
 const uniq=a=>[...new Set(a)],cols=A=>uniq(A.map(id=>Math.floor(id/10))),rks=A=>uniq(A.map(id=>id%10));
@@ -606,12 +617,18 @@ function learned(i){
    if(b.stacks[s]>=r&&a.stacks[s]<r)why.push(nm+" was just played");
    else{const q=b.hands.findIndex((hh,k)=>k!==p&&hh.some(x=>x.clued&&x.s===s&&x.r===r&&!(a.hands[k].find(y=>y.o===x.o)||{}).clued));if(q>=0)why.push(`${game.names[q]}'s ${nm} was just clued`)}});
   if(L.kind==="clue"&&L.to===p)why.push(`the ${L.info.what} clue missed it`);
+  const nf=b.fk&&b.fk[c.o];if(nf&&!(a.fk&&a.fk[c.o]))why.push(`${game.names[nf.by]} blind-played ${SN[nf.card.s]} ${nf.card.r} from their finesse position, which shows what the clue was for`);
   const name=c.kr!=null?`clued ${c.kr}`:c.kc!=null?`clued ${SN[c.kc]} card`:"clued card";
   let what;if(B.length===1)what=`is now known: ${SN[Math.floor(B[0]/10)]} ${B[0]%10}`;
   else{const gc=cols(A).filter(x=>!cols(B).includes(x)),gr=rks(A).filter(x=>!rks(B).includes(x));
    what=gc.length?`can't be ${orList(gc.map(x=>SN[x]))}`:gr.length?`can't be a ${orList(gr.sort())}`:`has fewer options (${B.length} left)`}
   const real=c.s*10+c.r,bad=gone.includes(real);
   out.push({p,o:c.o,text:`${game.names[p]}'s ${name} (slot ${slot+1}) ${what}`,why:uniq(why),bad:bad?`but it really is ${SN[c.s]} ${c.r}, so a clue touched a second copy of it`:""})}));
+ // finesse: who should now read an unclued card as playable
+ const R=b.an&&b.an.read;
+ if(R&&R.fin&&L.kind==="clue")R.fin.forEach(x=>{const nm=game.names[x.p],card=SN[x.s]+" "+x.r,tc=SN[R.fs]+" "+R.fr;
+  out.push({p:x.p,o:x.o,fin:1,text:x.self?`${nm}'s unclued slot ${x.i+1} is ${card} (a self-finesse), so ${nm} should play it before the clued card`:`${nm}'s unclued slot ${x.i+1} is ${card}, so ${nm} should mark it and play it on their turn`,
+   why:[x.self?`the clue on their own ${tc} can't be played without it and nobody else has it`:`the clue on ${game.names[R.to]}'s ${tc} needs ${card} first, ${nm} can see that ${tc}, and nobody has ${card} clued`]})});
  return out}
 function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
