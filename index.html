@@ -41,7 +41,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 #colLeft{display:contents}#side{grid-area:side}#colGame{grid-area:game}#colBoard{grid-area:board}#colNotes{grid-area:notes}
 .moments button.cur{border-color:var(--accent)}.btn{display:inline-block;padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--panel)}
 .log{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-bottom:8px}.log button{text-align:left;border:0;background:none;padding:1px 4px;color:var(--mute)}.log button.now{color:var(--ink);font-weight:700;background:#0e1829}
-.bigstacks{display:flex;gap:6px;margin:4px 0 8px}.bigstacks .card{width:50px;min-height:68px}
+.bigstacks{display:flex;gap:6px;margin:4px 0 8px}.bigstacks .card{width:50px;min-height:68px}.bigstacks .card.empty{opacity:.35}
 #slider{width:100%;accent-color:var(--accent);margin:4px 0}
 .stats{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:14px}.stats b{font-size:16px}
 .disc{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}.discrow{display:flex;gap:3px;margin-right:10px}
@@ -564,8 +564,7 @@ function render(){
  if(rules&&!game.analyzed){analyzeAll();game.analyzed=true;$("summary").innerHTML=summaryHTML()}
  const st=frames[pos],hide=$("hideOwn").checked;
  {const from=Math.max(1,pos-7);let lg="";for(let i=from;i<=pos;i++)lg+=`<button data-go="${i}" class="${i===pos?"now":""}">${i}. ${esc(frames[i].last.text)}</button>`;
-  $("side").innerHTML=`<div class="log">${lg||'<span class="mute">Start of game. Step forward with ▶ or the right arrow key.</span>'}</div><div class="bigstacks">${st.stacks.map((v,i)=>`<div class="card c${S[i]}">${v}<small>${SN[i]}</small></div>`).join("")}</div>
-  <input type="range" id="slider" min="0" max="${frames.length-1}" value="${pos}" aria-label="Turn">
+  $("side").innerHTML=`<div class="log">${lg||'<span class="mute">Start of game. Step forward with ▶ or the right arrow key.</span>'}</div><input type="range" id="slider" min="0" max="${frames.length-1}" value="${pos}" aria-label="Turn">
   <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute">/ ${maxScore(st)} possible</span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b>${st.strikes?"❌".repeat(st.strikes):"0"}</b></div>`;
   $("slider").oninput=e=>go(+e.target.value);}
  let h=`<p style="margin-top:0"><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
@@ -576,6 +575,7 @@ function render(){
    const extra=[i+1,c.kc!=null?S[c.kc]:"",c.kr??""].join(" ")+(i===ch?" chop":"")+(cnS[c.o]?" "+cnS[c.o]:""),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]||"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div>`});
  const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
+ h+=`<div class="mute">Played</div><div class="bigstacks">${st.stacks.map((v,i)=>`<div class="card c${S[i]}${v?"":" empty"}" title="${SN[i]}: ${v?v+" played":"nothing played"}">${v||"–"}<small>${SN[i]}</small></div>`).join("")}</div>`;
  h+=`<div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}<details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note as it stood at the end of the game.</details>`;
  const lg=$("state").querySelector("details"),lgOpen=lg&&lg.open;$("state").innerHTML=h;if(lgOpen)$("state").querySelector("details").open=true;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
