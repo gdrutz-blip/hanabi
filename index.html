@@ -69,6 +69,47 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .discrow .card{justify-content:flex-start;align-items:flex-start;padding:1px 5px}.discrow .card+.card{margin-left:-20px}.discrow .card{box-shadow:-1px 0 2px #0005}
 .strikes{display:inline-flex;gap:4px}.strikes i{display:inline-block;width:20px;height:20px;border:2px solid #ff6b6b;border-radius:4px;font-style:normal;font-size:13px;line-height:16px;text-align:center;color:#ff6b6b}
 .bigstacks .card.empty{opacity:.35}
+/* one-screen review on computers: the board fills the window, each column scrolls on its own */
+@media(min-width:1000px) and (min-height:480px){
+ body.fit{padding-top:8px;padding-bottom:0}
+ body.fit h1,body.fit nav,body.fit .mybar{display:inline-flex;vertical-align:middle;margin:0 10px 6px 0}
+ body.fit h1{font-size:18px}body.fit #levelNote{display:none}
+ body.fit #loadBox.compact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:6px;padding:5px 8px}
+ body.fit #loadBox.compact>.row:first-of-type{flex:1 1 420px}
+ body.fit #loadBox.compact #liveBox{border-top:0;padding:0}body.fit #loadBox.compact #liveBox[open]{flex-basis:100%;border-top:1px solid var(--line);padding-top:6px}
+ body.fit #credit{margin:4px 0 0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.fit #board{display:flex;flex-direction:column;height:var(--bh,600px);min-height:380px;padding:6px 8px}
+ body.fit #stepbar{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:6px;padding:4px 6px}
+ body.fit #stepbar>.row{gap:5px}body.fit #stepper{flex:1 1 560px}body.fit #stepper select{min-width:140px}body.fit #stepbar button{padding:5px 9px}
+ body.fit #stepbar .keyhint{display:none}
+ body.fit #hypoBox{margin-bottom:6px;flex:none;max-height:40%;overflow:auto}
+ body.fit #hypoBox:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:6px 8px}body.fit #hAct{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:0!important}body.fit #hAct .row{gap:4px;margin:0}body.fit #hypoBox button,body.fit #hypoBox select{padding:4px 9px}body.fit #hMsg:empty{display:none}
+ body.fit .panel{padding:8px;margin:0}
+ body.fit .play{flex:1;min-height:0;gap:8px;grid-template-columns:minmax(220px,.4fr) minmax(0,1fr) minmax(270px,.6fr);grid-template-areas:"left board notes";grid-template-rows:minmax(0,1fr);align-items:stretch}
+ body.fit #colLeft{display:flex;flex-direction:column;gap:8px;grid-area:left;min-height:0;max-height:none;position:static;overflow:hidden}
+ body.fit #side{flex:none}
+ body.fit .log{max-height:100px;overflow:auto;margin-bottom:4px}body.fit .log button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}body.fit .log button.now{white-space:normal}
+ body.fit .stats{grid-template-columns:auto 1fr auto auto;gap:0 8px;white-space:nowrap}body.fit .stats .poss{display:none}body.fit #slider{margin:2px 0}
+ body.fit #colGame{flex:1;min-height:0;min-width:0;display:flex}
+ body.fit #summary{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+ body.fit #summary .big{font-size:19px;white-space:nowrap}body.fit #summary .moments button{white-space:normal;overflow-wrap:anywhere}body.fit #side{min-width:0}body.fit #summary>p{margin:4px 0}
+ body.fit #summary .moments{flex:1;min-height:60px;max-height:none;overflow:auto}
+ body.fit #colBoard{min-height:0;display:flex}body.fit #state{flex:1;min-width:0;overflow:auto}
+ body.fit #state>p:first-child{margin-bottom:6px}
+ body.fit .seats{display:flex;flex-wrap:wrap;gap:0 18px}body.fit .seat{display:block;margin:0 0 8px}body.fit .seat .hand{margin:2px 0}
+ body.fit #state .hand{gap:4px}body.fit #state .hand .card{width:44px;min-height:62px}body.fit #state .col{max-width:50px}body.fit #state .col>.mute{font-size:11.5px;line-height:1.25}
+ body.fit .piles{display:flex;flex-wrap:wrap;gap:0 22px;align-items:flex-start}body.fit .bigstacks{margin-bottom:4px}body.fit .bigstacks .card{width:44px;min-height:60px}
+ body.fit #state details{padding:4px 0}
+ body.fit #colNotes{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:none;position:static;overflow:hidden}
+ body.fit #readBox{flex:1 1 auto;min-height:90px;overflow:auto}
+ body.fit #askBox{flex:none;min-height:0;max-height:62%;overflow:auto}body.fit #askBox h2{margin:0 0 4px}body.fit #askBox .row{gap:6px}
+ body.fit .play *{scrollbar-width:thin}
+ body.fit #summary .row{flex-wrap:nowrap;min-width:0}body.fit #summary .row .mute{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ body.fit #readBox h2{margin-bottom:4px}body.fit #readBox .flag{margin:5px 0}
+ body.fit .strikes i{width:16px;height:16px;line-height:12px;font-size:11px}body.fit .strikes{gap:3px}
+ body.fit #summary .moments button{padding:4px 7px;font-size:13.5px;line-height:1.3}
+}
+@media(min-width:1000px) and (min-height:480px) and (max-height:720px){body.fit .log{max-height:62px}}
 </style></head><body>
 <h1>Hanabi Judge</h1>
 <nav><button data-t="table" class="on">Debrief a game</button><button data-t="habits">My habits</button><button data-t="levels">Levels</button><button data-t="demo">Try a rule</button><button data-t="learn">Rule book</button></nav>
@@ -116,7 +157,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  <div id="board" hidden>
   <div id="stepbar">
    <div class="row" id="stepper"><button id="prevF" title="Previous moment">⏮</button><button id="prev" title="Back (left arrow)">◀</button><button id="next" title="Forward (right arrow)">▶</button><button id="nextF" title="Next moment">⏭</button><select id="turn" class="grow"></select><button id="share">Copy link to this turn</button><button id="hypoBtn">🧪 Try a different move</button></div>
-   <div class="row mute"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label><span id="shareMsg"></span><span>Left and right arrow keys step through turns.</span></div>
+   <div class="row mute"><label><input type="checkbox" id="hideOwn"> Hide the cards of whoever is about to act</label><span id="shareMsg"></span><span class="keyhint">Left and right arrow keys step through turns.</span></div>
   </div>
   <div class="panel hypo" id="hypoBox" hidden>
    <div class="row"><b>🧪 Hypothetical</b><span class="mute" id="hypoFrom"></span><button id="hUndo">Undo</button><button id="hExit">Back to the real game</button></div>
@@ -126,7 +167,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
    <div id="colLeft"><div class="panel" id="side"></div><div id="colGame"><div class="panel" id="summary"></div></div></div>
    <div id="colBoard"><div class="panel" id="state"></div></div>
    <div id="colNotes"><div class="panel" id="readBox"></div>
-  <div class="panel">
+  <div class="panel" id="askBox">
    <h2 style="margin-top:0">Ask the judge</h2>
    <div class="row"><label><input type="checkbox" id="after" checked> Include what happened next</label></div>
    <textarea id="q" rows="2" placeholder="Leave blank for: what did the last move mean, and what should each player do?"></textarea>
@@ -164,7 +205,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  <div class="panel" id="book">Loading rules…</div>
 </section>
 
-<p class="mute">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. The yes and no examples, the quick reads and the flags are simplified readings of those rules (only the common chop moves are tracked: Trash, 5's, Tempo Clue, Scream and Shout), so check the cited rule. No variants yet.</p>
+<p class="mute" id="credit">Rules text and example diagrams come from the H-Group documentation (hanabi.github.io), shared under CC BY-SA 4.0. The yes and no examples, the quick reads and the flags are simplified readings of those rules (only the common chop moves are tracked: Trash, 5's, Tempo Clue, Scream and Shout), so check the cited rule. No variants yet.</p>
 <dialog id="dlg"><button id="shut">Close</button><div id="dlgBody"></div></dialog>
 
 <script>
@@ -173,7 +214,15 @@ const $=id=>document.getElementById(id), S="rygbp", SN=["red","yellow","green","
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const code=c=>!c||c.s<0?"x":S[c.s]+c.r, cn=c=>SN[c.s]+" "+c.r;
 const store={get(k,d){try{return localStorage.getItem("hj_"+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem("hj_"+k,v)}catch(e){}}};
-function tab(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["table","habits","levels","demo","learn"].forEach(x=>$(x).hidden=x!==t);if(t==="levels")drawLevel()}
+function tab(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["table","habits","levels","demo","learn"].forEach(x=>$(x).hidden=x!==t);if(t==="levels")drawLevel();fit()}
+/* one-screen review: on a computer the board takes the rest of the window and each column scrolls inside it */
+const fitMQ=matchMedia("(min-width:1000px) and (min-height:480px)");
+function fit(){
+ const b=$("board"),on=fitMQ.matches&&!$("table").hidden&&!b.hidden;document.body.classList.toggle("fit",on);
+ if(!on){document.body.style.removeProperty("--bh");return}
+ const other=document.body.offsetHeight-b.offsetHeight;document.body.style.setProperty("--bh",Math.floor(innerHeight-other)+"px");
+}
+addEventListener("resize",fit);
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 /* ---------- rules ---------- */
@@ -647,7 +696,7 @@ function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
  const end=frames[frames.length-1],sc=score(end),strike=end.strikes>=3;
  const cnt=k=>moments.filter(m=>m.sev===k).length;
- let h=(hypo?`<p><b>🧪 Hypothetical line</b> <span class="mute">from turn ${hypo.from}. The flags below include your made-up moves.</span></p>`:"")+`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
+ let h=(hypo?`<p><b>🧪 Hypothetical line</b> <span class="mute">from turn ${hypo.from}. The flags below include your made-up moves.</span></p>`:"")+`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute" title="${esc(game.names.join(", "))}">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
  h+=`<p class="mute">💥 ${cnt("bad")} big problems · 🤚 ${cnt("warn")} worth a look · ✨ ${cnt("good")} nice blind-plays. Tap one to jump there.</p>`;
  h+=`<div class="moments">${moments.map(m=>`<button data-jump="${m.i}">${m.icon} <b>Turn ${m.i}</b> · ${esc(m.title)}: ${esc(m.text.split(". ")[0])}</button>`).join("")||'<span class="mute">Nothing flagged. Clean game!</span>'}</div>`;
  return h;
@@ -655,20 +704,20 @@ function summaryHTML(){
 function render(){
  if(rules&&!game.analyzed){analyzeAll();game.analyzed=true;$("summary").innerHTML=summaryHTML()}
  const st=frames[pos],hide=$("hideOwn").checked;
- {const from=Math.max(1,pos-7);let lg="";for(let i=from;i<=pos;i++)lg+=`<button data-go="${i}" class="${i===pos?"now":""}">${i}. ${esc(frames[i].last.text)}</button>`;
+ {const from=Math.max(1,pos-7);let lg="";for(let i=from;i<=pos;i++)lg+=`<button data-go="${i}" class="${i===pos?"now":""}" title="${esc(frames[i].last.text)}">${i}. ${esc(frames[i].last.text)}</button>`;
   $("side").innerHTML=`<div class="log">${lg||'<span class="mute">Start of game. Step forward with ▶ or the right arrow key.</span>'}</div><input type="range" id="slider" min="0" max="${frames.length-1}" value="${pos}" aria-label="Turn">
-  <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute">/ ${maxScore(st)} possible</span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b class="strikes">${[0,1,2].map(k=>`<i class="${k<st.strikes?"x":""}">${k<st.strikes?"✖":""}</i>`).join("")}</b></div>`;
-  $("slider").oninput=e=>go(+e.target.value);}
+  <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute" title="${maxScore(st)} is the most still possible">/ ${maxScore(st)}<span class="poss"> possible</span></span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b class="strikes">${[0,1,2].map(k=>`<i class="${k<st.strikes?"x":""}">${k<st.strikes?"✖":""}</i>`).join("")}</b></div>`;
+  $("slider").oninput=e=>go(+e.target.value);{const lb=$("side").querySelector(".log");if(lb)lb.scrollTop=lb.scrollHeight}}
  let h=`<p style="margin-top:0"><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
  const cmS=new Set(st.cm||[]),cnS=st.cn||{},lrn=pos?learned(pos):[],lrnS=new Set(lrn.map(x=>x.o));
  if(st.cnNew&&st.cnNew.length)h+=`<p class="mute">🧭 Coach's marks this turn: ${esc(st.cnNew.join(" · "))}</p>`;
- st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
+ h+=`<div class="seats">`;st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
   h+=`<div class="seat${p===st.cur?" now":""}"><div class="hand">`+hand.map((c,i)=>{
    const told=[c.kc!=null?SN[c.kc]:"",c.kr??""].filter(x=>x!=="").join(" "),kl=knowLine(st,p,c),fresh=lrnS.has(c.o),extra=[[i===ch?"chop":"",cnS[c.o]||""].filter(Boolean).join(" "),told?`<span class="told">clued ${told}</span>`:"",kl?`<span class="know${fresh?" new":""}">${fresh?"🧠 ":""}${esc(kl)}</span>`:""].filter(Boolean).join("<br>"),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]&&pos>=noteFrom(c.o)?game.notes[p][c.o]:"";
    return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div><div class="hname">${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div></div>`});
- const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
- h+=`<div class="mute">Played</div><div class="bigstacks">${st.stacks.map((v,i)=>face(i,v||"",v?"":"empty")).join("")}</div>`;
- h+=`<div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}<details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: "chop" if it's the chop card, a line in green like "not purple" for what its owner can rule out (🧠 when this move taught it), and "clued 4" or "clued green" for what clues have told that player about it. cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note. hanab.live only saves notes as they were at the end of the game, so a note shows from the turn a clue first touched its card (for a card never clued, from the last clue before it was played or discarded).</details>`;
+ h+=`</div>`;const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
+ h+=`<div class="piles"><div><div class="mute">Played</div><div class="bigstacks">${st.stacks.map((v,i)=>face(i,v||"",v?"":"empty")).join("")}</div></div>`;
+ h+=`<div><div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}</div></div><details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: "chop" if it's the chop card, a line in green like "not purple" for what its owner can rule out (🧠 when this move taught it), and "clued 4" or "clued green" for what clues have told that player about it. cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note. hanab.live only saves notes as they were at the end of the game, so a note shows from the turn a clue first touched its card (for a card never clued, from the last clue before it was played or discarded).</details>`;
  const lg=$("state").querySelector("details"),lgOpen=lg&&lg.open;$("state").innerHTML=h;if(lgOpen)$("state").querySelector("details").open=true;$("turn").value=pos;$("prev").disabled=pos<=0;$("next").disabled=pos>=frames.length-1;
  $("prevF").disabled=!moments.some(m=>m.i<pos);$("nextF").disabled=!moments.some(m=>m.i>pos);
  const an=st.an;let r=`<h2 style="margin-top:0">What happened here</h2>`;
@@ -686,7 +735,7 @@ function render(){
  $("summary").querySelectorAll("[data-jump]").forEach(b=>b.classList.toggle("cur",+b.dataset.jump===pos));
  {const cur=$("summary").querySelector(".cur"),box=cur&&cur.parentElement,sc=box&&(box.scrollHeight>box.clientHeight?box:$("colLeft"));
   if(cur&&sc&&sc.scrollHeight>sc.clientHeight){const cr=cur.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(cr.top<sr.top||cr.bottom>sr.bottom)sc.scrollTop+=cr.top-sr.top-sr.height/2}}
- hypoUI();
+ hypoUI();fit();
  if(game.id&&!hypo){try{history.replaceState(null,"",`?game=${encodeURIComponent(game.id)}&t=${pos}`)}catch(e){}}
 }
 function disagree(){
@@ -780,6 +829,7 @@ $("nextF").onclick=()=>{const m=moments.find(m=>m.i>pos);if(m)go(m.i)};
 $("turn").onchange=e=>go(+e.target.value);
 $("side").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(+b.dataset.go)};
 $("moreLoad").onclick=()=>{$("loadBox").classList.remove("compact")};
+if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe($("loadBox"));
 $("summary").onclick=e=>{const b=e.target.closest("[data-jump]");if(b)go(+b.dataset.jump)};
 $("hideOwn").onchange=()=>game&&render();
 document.addEventListener("keydown",e=>{if(!game||$("board").hidden||$("table").hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")go(pos+1);if(e.key==="ArrowLeft")go(pos-1)});
