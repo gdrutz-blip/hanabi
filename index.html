@@ -45,7 +45,8 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 #slider{width:100%;accent-color:var(--accent);margin:4px 0}
 .stats{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:14px}.stats b{font-size:16px}
 .disc{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}.discrow{display:flex;gap:3px;margin-right:10px}
-#loadBox.compact h2,#loadBox.compact details,#loadBox.compact #loadMsg{display:none}#loadBox.compact{padding:6px 10px}#moreLoad{display:none}#loadBox.compact #moreLoad{display:inline-block}
+.lvsec{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff22}#lvSlots .chip{margin-right:6px}#lvOut .flag{margin-top:6px}
+#loadBox.compact h2,#loadBox.compact details:not(#liveBox),#loadBox.compact #loadMsg{display:none}#loadBox.compact{padding:6px 10px}#moreLoad{display:none}#loadBox.compact #moreLoad{display:inline-block}
 @media(min-width:900px){.play{grid-template-columns:minmax(380px,1fr) minmax(340px,1fr);grid-template-areas:"side notes" "board notes" "game game";align-items:start}
  #colNotes{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}}
 @media(min-width:1300px){.play{grid-template-columns:300px minmax(400px,1.1fr) minmax(360px,1fr);grid-template-areas:"left board notes"}
@@ -97,6 +98,19 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
    <div class="row"><select id="giver"><option value="0">Alice</option><option value="1">Bob</option><option value="2">Cathy</option></select> clues <select id="recv"><option value="0">Alice</option><option value="1">Bob</option><option value="2" selected>Cathy</option></select>
    <select id="val"><option value="cr">red</option><option value="cy">yellow</option><option value="cg">green</option><option value="cb">blue</option><option value="cp">purple</option><option value="n1">1</option><option value="n2">2</option><option value="n3">3</option><option value="n4">4</option><option value="n5">5</option></select>
    <button class="go" id="build">Set up</button><span id="handMsg" class="mute"></span></div>
+  </details>
+  <details id="liveBox"><summary>🎮 Game in progress</summary>
+   <p class="mute">Set the table once, then update it between turns. It's saved on this device. Newest card first: r1 is red 1, x is a card you can't see, * means clued, r? is a clued red, ?3 is a clued 3.</p>
+   <div class="row"><label class="grow">Players in turn order<input type="text" id="lvNames" placeholder="Glen, Ana, Ben"></label><label>I am <select id="lvMe"></select></label></div>
+   <div id="lvHands"></div>
+   <div class="row"><label class="grow">Stacks (highest played)<input type="text" id="lvStk" placeholder="r1 b2"></label><label class="grow">Discards<input type="text" id="lvDis" placeholder="y4 g3"></label></div>
+   <div class="lvsec"><b>A clue</b> <div class="row"><select id="lvBy"></select> clues <select id="lvTo"></select>
+    <select id="lvVal"><option value="cr">red</option><option value="cy">yellow</option><option value="cg">green</option><option value="cb">blue</option><option value="cp">purple</option><option value="n1">1</option><option value="n2">2</option><option value="n3">3</option><option value="n4">4</option><option value="n5">5</option></select>
+    <span>touching slot</span><span id="lvSlots"></span><button class="go" id="lvRead">Read this clue</button><button id="lvApply" hidden>Mark it on the hand</button></div>
+    <div id="lvOut"></div></div>
+   <div class="lvsec"><b>A play or discard</b> <div class="row"><select id="lvP"></select><select id="lvAct"><option value="play">plays</option><option value="disc">discards</option></select> slot <input type="number" id="lvSlot" min="1" max="5" value="1" style="width:4em">
+    <label>it was <input type="text" id="lvWas" placeholder="r3" style="width:4em"></label><label>new card <input type="text" id="lvDrew" placeholder="x" style="width:4em"></label><button id="lvMove">Update the table</button></div></div>
+   <span id="lvMsg" class="mute"></span>
   </details>
  </div>
 
@@ -459,7 +473,7 @@ function analyze(idx){
 const flagOk=f=>!(f.rules&&f.rules.length)||f.rules.some(([t,l])=>{const s=R(t,l);return !s||okSec(s)});
 function analyzeAll(){
  moments=[];
- if(game.manual){frames[1].an=readClue(frames[0],frames[1].last,1);return}
+ if(game.manual){frames[1].an=game.selfRead?{read:game.selfRead,flags:[]}:readClue(frames[0],frames[1].last,1);if(game.live)liveExtra(frames[1].an);return}
  trackCM();
  for(let i=1;i<frames.length;i++){frames[i].an=analyze(i);frames[i].an.flags.forEach(f=>{if(f.sev!=="info"&&flagOk(f))moments.push({i,...f})})}
  finKnow();
@@ -610,7 +624,7 @@ function kl0(A,c){
 function learned(i){
  const a=frames[i-1],b=frames[i];if(!a||!b||!b.last)return[];const out=[],L=b.last;
  b.hands.forEach((h,p)=>h.forEach((c,slot)=>{
-  if(!c.clued||L.touched.includes(c.o))return;const pc=a.hands[p].find(x=>x.o===c.o);if(!pc||!pc.clued)return;
+  if(!c.clued||L.touched.includes(c.o)||c.kc==null&&c.kr==null)return;const pc=a.hands[p].find(x=>x.o===c.o);if(!pc||!pc.clued)return;
   const A=poss(a,p,pc),B=poss(b,p,c);if(B.length>=A.length)return;
   const gone=A.filter(x=>!B.includes(x)),why=[];
   gone.forEach(id=>{const s=Math.floor(id/10),r=id%10,nm=SN[s]+" "+r;
@@ -721,7 +735,7 @@ function show(g,f,start){
  turnOpts();
  $("board").hidden=false;$("loadBox").classList.add("compact");$("recentBox").open=false;$("pasteBox").open=false;$("handBox").open=false;
  $("summary").innerHTML=summaryHTML();pos=Math.max(0,Math.min(f.length-1,start));render();
- $("stepbar").scrollIntoView({behavior:"smooth",block:"start"});
+ if(!g.live)$("stepbar").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function loadText(t,id,turn){
  try{const g=parseGame(t);g.id=id||null;const f=replay(g);show(g,f,turn??0);$("loadMsg").textContent="";return true}
@@ -796,6 +810,120 @@ $("build").onclick=()=>{
   show({names:P.slice(0,3),manual:true},[base,after],1);$("handMsg").textContent="";
  }catch(e){$("handMsg").textContent=e.message}
 };
+
+/* ---------- game in progress ---------- */
+const lvTok=t=>{const m=t.toLowerCase().match(/^(x|[rygbp][1-5]|[rygbp]\?|\?[1-5])(\*?)$/);if(!m)throw Error(`I can't read "${t}". Use r1, x, r? or ?3, with * if clued.`);const a=m[1];
+ if(a==="x")return{s:-1,r:0,clued:!!m[2],kc:null,kr:null};
+ if(a[1]==="?")return{s:-1,r:0,clued:true,kc:S.indexOf(a[0]),kr:null};
+ if(a[0]==="?")return{s:-1,r:0,clued:true,kc:null,kr:+a[1]};
+ return{s:S.indexOf(a[0]),r:+a[1],clued:!!m[2],kc:null,kr:null}};
+const lvStr=c=>c.s>=0?S[c.s]+c.r+(c.clued?"*":""):c.kc!=null&&c.kr!=null?S[c.kc]+c.kr+"*":c.kc!=null?S[c.kc]+"?*":c.kr!=null?"?"+c.kr+"*":"x"+(c.clued?"*":"");
+const lvWords=v=>v.trim().split(/[\s,]+/).filter(Boolean);
+function lvNames(){const n=$("lvNames").value.split(",").map(x=>x.trim()).filter(Boolean);return n.length?n:["Alice","Bob","Cathy"]}
+function lvSave(){const d={names:$("lvNames").value,me:$("lvMe").value,stk:$("lvStk").value,dis:$("lvDis").value,h:[...document.querySelectorAll("#lvHands input")].map(x=>x.value)};store.set("live",JSON.stringify(d))}
+function lvBuildUI(keep){
+ const n=lvNames(),old=keep||[...document.querySelectorAll("#lvHands input")].map(x=>x.value),me=$("lvMe").value;
+ const cnt=n.length<=3?5:n.length<=5?4:3;
+ $("lvHands").innerHTML=n.map((nm,i)=>`<label>${esc(nm)}'s hand<input type="text" class="lvh" data-p="${i}" value="${esc(old[i]??Array(cnt).fill("x").join(" "))}"></label>`).join("");
+ const opts=n.map((nm,i)=>`<option value="${i}">${esc(nm)}</option>`).join("");
+ $("lvMe").innerHTML=`<option value="">(watching)</option>`+opts;$("lvMe").value=me&&+me<n.length?me:"";
+ ["lvBy","lvTo","lvP"].forEach(id=>{const v=$(id).value;$(id).innerHTML=opts;if(v&&+v<n.length)$(id).value=v});
+ if($("lvBy").value===$("lvTo").value&&n.length>1)$("lvTo").value=String((+$("lvBy").value+1)%n.length);
+ lvSlots();
+}
+function lvHands(){return[...document.querySelectorAll("#lvHands input")].map(x=>lvWords(x.value).map(lvTok))}
+function lvSlots(){
+ let h=[];try{h=lvHands()[+$("lvTo").value]||[]}catch(e){}
+ const v=$("lvVal").value,col=v[0]==="c"?S.indexOf(v[1]):null,rk=v[0]==="n"?+v[1]:null;
+ $("lvSlots").innerHTML=h.map((c,i)=>{const on=c.s>=0?(col!=null?c.s===col:c.r===rk):(col!=null?c.kc===col:c.kr===rk);return`<label class="chip"><input type="checkbox" value="${i}"${on?" checked":""}>${i+1}</label>`}).join("");
+}
+function lvState(){
+ const names=lvNames(),hands=lvHands();if(hands.length!==names.length)throw Error("Each player needs a hand.");
+ if(hands.some(h=>!h.length||h.length>5))throw Error("Each hand needs 1 to 5 cards.");
+ let o=0;hands.forEach(h=>h.forEach(c=>c.o=o++));
+ const stacks=[0,0,0,0,0];lvWords($("lvStk").value).map(lvTok).forEach(c=>{if(c.s>=0)stacks[c.s]=c.r});
+ const discards=lvWords($("lvDis").value).map(t=>code(lvTok(t)));
+ return{names,hands,stacks,discards};
+}
+// What a clue to me most likely means, from the cards I can see.
+function liveSelf(st,by,to,color,rank,touched,focus,chop){
+ const seen=new Set();st.hands.forEach((h,q)=>{if(q!==to)h.forEach(c=>{if(c.clued&&c.s>=0)seen.add(c.s*10+c.r)})});
+ const N=st.hands.length,order=[];for(let k=1;k<N;k++)order.push((by+k)%N);
+ const play=[],save=[];
+ for(let s0=0;s0<5;s0++)for(let r0=1;r0<=5;r0++){
+  if(color!=null&&s0!==color||rank!=null&&r0!==rank)continue;const c={s:s0,r:r0},id=s0*10+r0;
+  if(dead(st,c)||seen.has(id))continue;
+  if(st.stacks[s0]===r0-1){play.push(`${cn(c)} (playable now)`);continue}
+  const used=new Set(),steps=[];let ok=true;
+  for(let k=st.stacks[s0]+1;k<r0;k++){let f=null;
+   for(const p of order){if(p===to)continue;const i=st.hands[p].findIndex(x=>x.clued&&x.s===s0&&x.r===k&&!used.has(x.o));if(i>=0){f=`${st.names[p]} plays their clued ${cn({s:s0,r:k})}`;used.add(st.hands[p][i].o);break}}
+   if(!f)for(const p of order){if(p===to||p===by)continue;const i=fpos(st.hands[p],used);if(i>=0&&st.hands[p][i].s===s0&&st.hands[p][i].r===k){f=`${st.names[p]} blind-plays ${cn({s:s0,r:k})} from their finesse position`;used.add(st.hands[p][i].o);break}}
+   if(!f){ok=false;break}steps.push(f)}
+  if(ok)play.push(`${cn(c)} (after ${andList(steps)})`);
+  if(focus===chop&&!ok&&(r0===5||crit(st,c)||(r0===2&&!st.hands.some((hh,q)=>q!==to&&hh.some(x=>x.s===s0&&x.r===2)))))save.push(`${cn(c)} (${r0===5?"a 5 Save":r0===2?"a 2 Save":"the last copy"})`);
+ }
+ const yours=st.me===to,who=yours?"your":`${st.names[to]}'s`,me=`${who} slot ${focus+1}${focus===chop?` (${who} chop)`:""}`;let t;
+ if(play.length===1)t=`Play clue. The focus is ${me}: it's ${play[0]}.`;
+ else if(play.length)t=`Play clue. The focus is ${me}, and it's one of: ${orList(play)}.`;
+ else t=`I can't find a play for ${me} from the cards I can see.`;
+ if(save.length)t+=` Because it's on ${who} chop, it could also be a save: ${orList(save)}.`;
+ if(!play.length&&!save.length)t+=` It may connect through cards in ${yours?"your":"their"} own hand (a layered or self-finesse), or it may be a mis-clue.`;
+ const other=touched.filter(i=>i!==focus).map(i=>i+1);
+ if(other.length)t+=` ${yours?"Your":"Their"} other touched slot${other.length>1?"s":""} (${other.join(", ")}) ${other.length>1?"are":"is"} still needed (Good Touch), not trash.`;
+ return{text:t,rules:[["Clue Focus",1],["Good Touch Principle",1]].concat(play.some(x=>/finesse/.test(x))?[["The Finesse",1]]:[]).concat(save.length?[["Save Clues",1]]:[])};
+}
+// A clue to someone else that doesn't connect may be a finesse on me.
+function liveExtra(an){
+ const me=game.me,L=frames[1].last;if(me==null||!an||!an.read||me===L.to||me===L.by)return;
+ const b=frames[0],f=b.hands[L.to].find(c=>c.o===L.info.before[L.info.focus].o);if(!f||f.s<0)return;
+ const miss=[];for(let k=b.stacks[f.s]+1;k<f.r;k++){const vis=b.hands.some((h,q)=>q!==me&&h.some(c=>c.s===f.s&&c.r===k&&(c.clued||q!==L.to&&h.indexOf(c)===fpos(h))));if(!vis)miss.push(k)}
+ if(miss.length!==1)return;
+ const pr=b.hands[me].findIndex(c=>c.clued&&c.s<0&&(c.kc==null||c.kc===f.s)&&(c.kr==null||c.kr===miss[0])&&(c.kc!=null||c.kr!=null));
+ if(pr>=0){const m=cn({s:f.s,r:miss[0]});an.read={text:`🫵 Delayed play clue on ${cn(f)}. It needs ${m}, and your clued slot ${pr+1} could be it, so it's a prompt on you: play your slot ${pr+1} as ${m} on your turn.`,rules:[["Clue Focus",1],["The Prompt",1]]};return}
+ const i=fpos(b.hands[me]);if(i<0||b.hands[me][i].s>=0)return;
+ const m=cn({s:f.s,r:miss[0]});an.read={text:`🫵 Delayed play clue on ${cn(f)}. It needs ${m}, and nobody else shows it, so it's most likely a finesse on you: your slot ${i+1} (your newest unclued card) is ${m}. Play it on your turn, unless someone before you blind-plays it first.`,rules:[["Clue Focus",1],["The Finesse",1]]}
+}
+$("lvRead").onclick=()=>{
+ try{
+  const st=lvState(),by=+$("lvBy").value,to=+$("lvTo").value,me=$("lvMe").value===""?null:+$("lvMe").value;if(by===to)throw Error("A player can't clue themselves.");
+  const v=$("lvVal").value,color=v[0]==="c"?S.indexOf(v[1]):null,rank=v[0]==="n"?+v[1]:null,what=color!=null?SN[color]:String(rank);
+  const h=st.hands[to],chop=chopOf(h),touched=[...document.querySelectorAll("#lvSlots input:checked")].map(x=>+x.value).filter(i=>i<h.length);
+  if(!touched.length)throw Error("Tick the slots the clue touched.");
+  const bad=touched.find(i=>h[i].s>=0&&(color!=null?h[i].s!==color:h[i].r!==rank));if(bad!=null)throw Error(`Slot ${bad+1} isn't ${what}.`);
+  const fresh=touched.filter(i=>!h[i].clued),before=clone(h),focus=fresh.includes(chop)?chop:fresh.length?fresh[0]:touched[0];
+  const base={hands:clone(st.hands),stacks:st.stacks,discards:st.discards,clues:8,strikes:0,cur:by,last:null};
+  const after=clone(base);touched.forEach(i=>{const c=after.hands[to][i];c.clued=true;if(color!=null)c.kc=color;else c.kr=rank});after.cur=(by+1)%st.names.length;
+  after.last={kind:"clue",by,to,color,rank,touched:touched.map(i=>h[i].o),info:{what,touched,fresh,chop,focus,before,stacks:st.stacks},text:`${st.names[by]} clues ${st.names[to]} ${what}, touching slot ${touched.map(i=>i+1).join(", ")}`};
+  const self=h[focus].s<0&&fresh.length;
+  const g={names:st.names,manual:true,live:true,me,selfRead:self?liveSelf({...base,names:st.names,me},by,to,color,rank,touched,focus,chop):null};
+  show(g,[base,after],1);
+  $("lvOut").innerHTML=$("readBox").innerHTML.replace(/<button[^]*?<\/button>/g,"");$("lvApply").hidden=false;$("lvMsg").textContent="";lvSave();
+ }catch(e){$("lvMsg").textContent=e.message;$("lvOut").innerHTML=""}
+};
+$("lvApply").onclick=()=>{
+ const to=+$("lvTo").value,inp=document.querySelector(`#lvHands input[data-p="${to}"]`),v=$("lvVal").value,col=v[0]==="c"?S.indexOf(v[1]):null,rk=v[0]==="n"?+v[1]:null;
+ try{const h=lvWords(inp.value).map(lvTok);[...document.querySelectorAll("#lvSlots input:checked")].forEach(x=>{const c=h[+x.value];if(!c)return;c.clued=true;if(c.s<0){if(col!=null)c.kc=col;else c.kr=rk;if(c.kc!=null&&c.kr!=null){c.s=c.kc;c.r=c.kr}}});
+  inp.value=h.map(lvStr).join(" ");$("lvApply").hidden=true;$("lvBy").value=String((+$("lvBy").value+1)%lvNames().length);lvSlots();lvSave();$("lvMsg").textContent="Marked. Next up: "+lvNames()[+$("lvBy").value]+".";
+ }catch(e){$("lvMsg").textContent=e.message}
+};
+$("lvMove").onclick=()=>{
+ try{
+  const p=+$("lvP").value,inp=document.querySelector(`#lvHands input[data-p="${p}"]`),h=lvWords(inp.value).map(lvTok),k=+$("lvSlot").value-1;
+  if(!(k>=0&&k<h.length))throw Error("That slot isn't in the hand.");
+  let c=h[k];if($("lvWas").value.trim())c=lvTok($("lvWas").value.trim());if(c.s<0)throw Error("Type what the card was (like r3).");
+  const drew=$("lvDrew").value.trim();h.splice(k,1);if(drew)h.unshift(lvTok(drew));else if(String(p)===$("lvMe").value)h.unshift(lvTok("x"));
+  const stk=[0,0,0,0,0];lvWords($("lvStk").value).map(lvTok).forEach(x=>{if(x.s>=0)stk[x.s]=x.r});
+  let msg;if($("lvAct").value==="play"&&stk[c.s]===c.r-1){stk[c.s]=c.r;msg=`${cn(c)} played.`}else{$("lvDis").value=($("lvDis").value.trim()+" "+S[c.s]+c.r).trim();msg=$("lvAct").value==="play"?`${cn(c)} didn't fit, so it's a strike and goes to the discards.`:`${cn(c)} discarded.`}
+  $("lvStk").value=stk.map((v,i)=>v?S[i]+v:"").filter(Boolean).join(" ");inp.value=h.map(lvStr).join(" ");
+  $("lvWas").value="";$("lvDrew").value="";$("lvBy").value=String((p+1)%lvNames().length);$("lvP").value=String((p+1)%lvNames().length);
+  if(!drew&&String(p)!==$("lvMe").value)msg+=` Add the card ${lvNames()[p]} drew to their hand.`;
+  lvSlots();lvSave();$("lvMsg").textContent=msg+" Next up: "+lvNames()[+$("lvBy").value]+".";
+ }catch(e){$("lvMsg").textContent=e.message}
+};
+{const d=JSON.parse(store.get("live","null")||"null");if(d){$("lvNames").value=d.names||"";$("lvStk").value=d.stk||"";$("lvDis").value=d.dis||"";lvBuildUI(d.h);$("lvMe").value=d.me||""}else lvBuildUI()}
+$("lvNames").onchange=()=>{lvBuildUI();lvSave()};
+["lvMe","lvStk","lvDis"].forEach(id=>$(id).onchange=lvSave);
+$("lvHands").oninput=()=>{lvSlots();lvSave()};["lvTo","lvVal"].forEach(id=>$(id).onchange=lvSlots);
 
 /* ---------- judge ---------- */
 const sampleP=window.claude?window.claude.use("sample"):Promise.resolve(null);
