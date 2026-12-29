@@ -724,8 +724,8 @@ function learned(i){
    why:[x.self?`the clue on their own ${tc} can't be played without it and nobody else has it`:`the clue on ${game.names[R.to]}'s ${tc} needs ${card} first, ${nm} can see that ${tc}, and nobody has ${card} clued`]})});
  if(R&&R.pr&&L.kind==="clue")R.pr.forEach(x=>{const nm=game.names[x.p],card=SN[x.s]+" "+x.r,tc=SN[R.fs]+" "+R.fr;
   if(out.some(y=>y.o===x.o&&y.pr))return;
-  out.push({p:x.p,o:x.o,pr:1,text:`${nm}'s clued slot ${x.i+1} is ${card}, so ${nm} should play it before ${game.names[R.to]}'s ${tc}`,
-   why:[`the clue on ${game.names[R.to]}'s ${tc} needs ${card} first, and that clued card is the one that fills the gap (a prompt)`]})});
+  out.push({p:x.p,o:x.o,pr:1,text:`${nm}'s clued slot ${x.i+1} is ${card}, so ${nm} should play it before ${x.p===R.to?"their":game.names[R.to]+"'s"} ${tc}`,
+   why:[`the clue on ${x.p===R.to?"their":game.names[R.to]+"'s"} ${tc} needs ${card} first, and this clued card fills that gap (a prompt)`]})});
  return out}
 function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
