@@ -84,14 +84,14 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  body.fit #stepbar .keyhint{display:none}
  body.fit #hypoBox{margin-bottom:6px;flex:none;max-height:40%;overflow:auto}
  body.fit .panel{padding:8px;margin:0}
- body.fit .play{flex:1;min-height:0;gap:8px;grid-template-columns:minmax(220px,250px) minmax(0,1fr) minmax(270px,.6fr);grid-template-areas:"left board notes";grid-template-rows:minmax(0,1fr);align-items:stretch}
+ body.fit .play{flex:1;min-height:0;gap:8px;grid-template-columns:minmax(220px,.4fr) minmax(0,1fr) minmax(270px,.6fr);grid-template-areas:"left board notes";grid-template-rows:minmax(0,1fr);align-items:stretch}
  body.fit #colLeft{display:flex;flex-direction:column;gap:8px;grid-area:left;min-height:0;max-height:none;position:static;overflow:hidden}
  body.fit #side{flex:none}
  body.fit .log{max-height:100px;overflow:auto;margin-bottom:4px}body.fit .log button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}body.fit .log button.now{white-space:normal}
  body.fit .stats{grid-template-columns:auto 1fr auto auto;gap:0 8px;white-space:nowrap}body.fit .stats .poss{display:none}body.fit #slider{margin:2px 0}
- body.fit #colGame{flex:1;min-height:0;display:flex}
- body.fit #summary{flex:1;min-height:0;display:flex;flex-direction:column}
- body.fit #summary .big{font-size:19px}body.fit #summary>p{margin:4px 0}
+ body.fit #colGame{flex:1;min-height:0;min-width:0;display:flex}
+ body.fit #summary{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+ body.fit #summary .big{font-size:19px;white-space:nowrap}body.fit #summary .moments button{white-space:normal;overflow-wrap:anywhere}body.fit #side{min-width:0}body.fit #summary>p{margin:4px 0}
  body.fit #summary .moments{flex:1;min-height:60px;max-height:none;overflow:auto}
  body.fit #colBoard{min-height:0;display:flex}body.fit #state{flex:1;min-width:0;overflow:auto}
  body.fit #state>p:first-child{margin-bottom:6px}
