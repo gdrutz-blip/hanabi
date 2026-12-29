@@ -64,7 +64,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 .card.face{justify-content:center}.card .rk{position:absolute;top:1px;left:5px;font-size:20px;line-height:1}.card .rk2{position:absolute;bottom:1px;right:5px;font-size:12px;line-height:1;transform:rotate(180deg)}.card .pip{font-size:22px;line-height:1}
 .card.unk .rk{position:static;font-size:24px}
 .card.clued{border-color:#ff9f1a;box-shadow:0 0 0 2px #ff9f1a}
-.seat{display:table;margin:0 0 12px}.seat .hand{margin:4px 0 2px}.hname{border-top:1px solid rgba(255,255,255,.35);text-align:center;font-size:14px;padding-top:2px}.seat.now .hname{font-weight:700}
+.seat{display:table;margin:0 0 12px;padding:4px 6px 4px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(0,0,0,.14)}.seat.now{border-color:#f5b942;box-shadow:0 0 0 1px #f5b942 inset}.seat .hand{margin:4px 0 2px}.hname{text-align:left;font-size:14px;padding:0 2px 2px;border-bottom:1px solid rgba(255,255,255,.18)}.seat.now .hname{font-weight:700}
 .know{color:#b6f5c3}.know.new{color:#fff;font-weight:700}
 .discrow .card{justify-content:flex-start;align-items:flex-start;padding:1px 5px}.discrow .card+.card{margin-left:-20px}.discrow .card{box-shadow:-1px 0 2px #0005}
 .strikes{display:inline-flex;gap:4px}.strikes i{display:inline-block;width:20px;height:20px;border:2px solid #ff6b6b;border-radius:4px;font-style:normal;font-size:13px;line-height:16px;text-align:center;color:#ff6b6b}
@@ -96,7 +96,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  body.fit #summary .moments{flex:1;min-height:60px;max-height:none;overflow:auto}
  body.fit #colBoard{min-height:0;display:flex}body.fit #state{flex:1;min-width:0;overflow:auto}
  body.fit #state>p:first-child{margin-bottom:6px}
- body.fit .tbl{display:flex;gap:0 22px;align-items:flex-start}body.fit .seats{display:flex;flex-direction:column;flex:none}body.fit .seat{display:table;margin:0 0 8px}body.fit .seat .hand{margin:2px 0}
+ body.fit .tbl{display:flex;gap:0 22px;align-items:flex-start}body.fit .seats{display:flex;flex-direction:column;flex:none}body.fit .seat{display:table;margin:0 0 5px;padding:2px 6px 2px}body.fit .hname{font-size:13px;padding-bottom:1px}body.fit .seat .hand{margin:2px 0}
  body.fit #state .hand{gap:4px}body.fit #state .hand .card{width:44px;min-height:62px}body.fit #state .col{max-width:50px}body.fit #state .col>.mute{font-size:11.5px;line-height:1.25}
  body.fit .piles{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}body.fit .bigstacks{flex-wrap:wrap}body.fit .bigstacks{margin-bottom:4px}body.fit .bigstacks .card{width:44px;min-height:60px}
  body.fit #state details{padding:4px 0}
@@ -749,9 +749,9 @@ function render(){
  const cmS=new Set(st.cm||[]),cnS=st.cn||{},lrn=pos?learned(pos):[],lrnS=new Set(lrn.map(x=>x.o));
  if(st.cnNew&&st.cnNew.length)h+=`<p class="mute">🧭 Coach's marks this turn: ${esc(st.cnNew.join(" · "))}</p>`;
  h+=`<div class="tbl"><div class="seats">`;st.hands.forEach((hand,p)=>{const ch=st.cm?cmChop(hand,cmS):chopOf(hand),own=hide&&p===st.cur;
-  h+=`<div class="seat${p===st.cur?" now":""}"><div class="hand">`+hand.map((c,i)=>{
+  h+=`<div class="seat${p===st.cur?" now":""}"><div class="hname">${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div><div class="hand">`+hand.map((c,i)=>{
    const told=[c.kc!=null?SN[c.kc]:"",c.kr??""].filter(x=>x!=="").join(" "),kl=knowLine(st,p,c),fresh=lrnS.has(c.o),extra=[[i===ch?"chop":"",cnS[c.o]||""].filter(Boolean).join(" "),told?`<span class="told">clued ${told}</span>`:"",kl?`<span class="know${fresh?" new":""}">${fresh?"🧠 ":""}${esc(kl)}</span>`:""].filter(Boolean).join("<br>"),cls=(st.last&&st.last.touched.includes(c.o)?"hit":"")+(cmS.has(c.o)&&!c.clued?" cmv":""),note=game.notes&&game.notes[p]&&game.notes[p][c.o]&&pos>=noteFrom(c.o)?game.notes[p][c.o]:"";
-   return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div><div class="hname">${esc(game.names[p])}${p===st.cur?' <span class="mute">to act</span>':""}</div></div>`});
+   return own?hiddenCard(c,extra,cls,note):cardHTML(c,extra,cls,note)}).join("")+`</div></div>`});
  h+=`</div>`;const ds=st.discards.map(x=>({s:S.indexOf(x[0]),r:+x.slice(1)})).filter(c=>c.s>=0).sort((a,b)=>a.s-b.s||a.r-b.r);
  h+=`<div class="piles"><div><div class="mute">Played</div><div class="bigstacks">${st.stacks.map((v,i)=>face(i,v||"",v?"":"empty")).join("")}</div></div>`;
  h+=`<div><div class="mute">Discards${ds.length?"":": none"}</div>${ds.length?`<div class="disc">${[0,1,2,3,4].map(k=>ds.filter(c=>c.s===k)).filter(g=>g.length).map(g=>`<div class="discrow">${g.map(c=>`<div class="card sm c${S[c.s]}">${c.r}</div>`).join("")}</div>`).join("")}</div>`:""}</div></div></div><details class="mute"><summary>What the marks mean</summary>Slot 1 (left) is newest. Orange edge = clued. Dashed = touched by this clue. Under a card: "chop" if it's the chop card, a line in green like "not purple" for what its owner can rule out (🧠 when this move taught it), and "clued 4" or "clued green" for what clues have told that player about it. cm, f and kt are the coach's marks (chop-moved, should blind-play, known trash); white edge = chop-moved. 📝 = that player's own note. hanab.live only saves notes as they were at the end of the game, so a note shows from the turn a clue first touched its card (for a card never clued, from the last clue before it was played or discarded).</details>`;
