@@ -386,6 +386,29 @@ const crit=(st,c)=>!dead(st,c)&&COP(c.r)-nDisc(st,c.s,c.r)===1;
 const fpos=(h,used)=>h.findIndex(c=>!c.clued&&!(used&&used.has(c.o)));
 const lvl=()=>+$("level").value, nm=i=>game.names[i];
 function cluedHolder(st,c){for(let p=0;p<st.hands.length;p++){const i=st.hands[p].findIndex(x=>x.o!==c.o&&x.clued&&x.s===c.s&&x.r===c.r);if(i>=0)return {p,i}}return null}
+function connect(b,by,to,f,fi){
+ const n=b.hands.length,h=b.hands[to],order=[];for(let k=1;k<n;k++)order.push((by+k)%n);
+ const used=new Set(),chain=[];
+ for(let k=b.stacks[f.s]+1;k<f.r;k++){
+  let found=null;
+  for(const p of [...order,by]){const i=b.hands[p].findIndex(c=>c.clued&&c.s===f.s&&c.r===k&&!used.has(c.o));if(i>=0){found={type:p===to?"self-prompt":"prompt",p,i};break}}
+  if(!found)for(const p of order){if(p===to)continue;const i=fpos(b.hands[p],used);if(i>=0&&b.hands[p][i].s===f.s&&b.hands[p][i].r===k){found={type:"finesse",p,i};break}}
+  if(!found){const i=fpos(h,used);if(i>=0&&i!==fi&&h[i].s===f.s&&h[i].r===k)found={type:"self-finesse",p:to,i}}
+  if(found){used.add(b.hands[found.p][found.i].o);chain.push({k,...found})}else chain.push({k,type:"missing"});
+ }
+ return chain;
+}
+const chainDesc=x=>({prompt:`already clued in ${nm(x.p)}'s slot ${x.i+1}`,"self-prompt":`clued in ${nm(x.p)}'s own slot ${x.i+1}`,finesse:`finesse: ${nm(x.p)}'s finesse position, slot ${x.i+1}`,"self-finesse":`self-finesse: ${nm(x.p)}'s own slot ${x.i+1}`})[x.type];
+function chainRules(chain,lv){
+ const types=new Set(chain.map(x=>x.type)),blind=chain.filter(x=>/finesse/.test(x.type)).length,r=[];
+ if(types.has("prompt")||types.has("self-prompt"))r.push(["The Prompt",1]);
+ if(types.has("finesse"))r.push(blind>1?["The Double Finesse",2]:["The Finesse",1]);
+ if(types.has("self-finesse"))r.push(["The Self-Finesse",2]);
+ if((types.has("prompt")||types.has("self-prompt"))&&blind)r.push(["The Prompt + Finesse",2]);
+ return r;
+}
+const chainFin=(b,chain,f)=>chain.filter(x=>/finesse/.test(x.type)).map(x=>({p:x.p,i:x.i,o:b.hands[x.p][x.i].o,s:f.s,r:x.k,self:x.type==="self-finesse"}));
+const chainPr=(b,chain,f)=>chain.filter(x=>/prompt/.test(x.type)).map(x=>({p:x.p,i:x.i,o:b.hands[x.p][x.i].o,s:f.s,r:x.k}));
 function readClue(b,L,idx){
  const out={flags:[]},lv=lvl(),n=b.hands.length,{by,to}=L,h=b.hands[to],I=L.ci||L.info,what=I.what,V=L.cmv;
  const ids=[];b.hands.forEach(hh=>hh.forEach(c=>{if(c.clued)ids.push(cc(c.s,c.r))}));
@@ -395,6 +418,17 @@ function readClue(b,L,idx){
   ids.push(id);
  }
  if(!I.fresh.length){
+  const live=I.touched.filter(i=>!dead(b,h[i]));
+  if(live.length&&!live.some(i=>b.stacks[h[i].s]===h[i].r-1)){
+   const fi=live[0],f=h[fi],chain=connect(b,by,to,f,fi);
+   if(!chain.some(x=>x.type==="missing")){
+    const blind=chain.filter(x=>/finesse/.test(x.type)),steps=chain.map(x=>`${nm(x.p)} ${/finesse/.test(x.type)?`blind-plays slot ${x.i+1}`:`plays clued slot ${x.i+1}`} as ${cn({s:f.s,r:x.k})}`);
+    const kind=blind.length?(blind.length>1?"Double Finesse":blind.some(x=>x.type==="self-finesse")?"Self-Finesse":"Finesse"):"Prompt";
+    out.read={text:`Tempo clue on ${cn(f)} (slot ${fi+1}), which isn't playable yet, so it calls for the cards in between: ${chain.map(x=>`${cn({s:f.s,r:x.k})} (${chainDesc(x)})`).join(", ")}. That makes it a ${kind}: ${steps.join(", then ")}, then ${nm(to)} plays ${cn(f)}.${cmLine(V)}`,
+     rules:[lv>=6?["The Tempo Clue",6]:["Tempo Clues",0]].concat(chainRules(chain,lv)).concat(V?[V.rule]:[]),marks:blind.map(x=>b.hands[x.p][x.i].o),
+     fin:chainFin(b,chain,f),pr:chainPr(b,chain,f),fo:f.o,to,fr:f.r,fs:f.s,kind:L.rank!=null?"rank":"color"};return out;
+   }
+  }
   out.read={text:`Every card it touched was already clued, so it adds no new card. That's usually a Tempo Clue (it tells ${nm(to)} to play)${lv>=3?", or a Fix Clue":""}.${cmLine(V)}`,rules:[lv>=6?["The Tempo Clue",6]:["Tempo Clues",0]].concat(lv>=3?[["The Fix Clue",3]]:[]).concat(V?[V.rule]:[])};return out;
  }
  const f=h[I.focus],slot=`slot ${I.focus+1}${I.focus===I.chop?" (the chop)":""}`;
@@ -407,28 +441,15 @@ function readClue(b,L,idx){
   out.read={text:`Save clue. ${nm(to)}'s chop was ${cn(f)}, so this is ${kind}.${f.r===5&&L.color!=null?" 5's are normally saved with a number 5 clue.":""}`,rules:[f.r===5?["The 5 Save",1]:f.r===2&&!crit(b,f)?["The 2 Save",1]:["Save Clues",1],["Save Principle",1]]};return out;
  }
  if(L.rank===5&&f.r===5&&I.focus!==I.chop){out.read={text:`A number 5 clue on a 5 that isn't on the chop isn't a play clue: it's a 5 Stall${lv>=19?". In the low score phase it's a 5 Pull, so the card just right of the 5 gets played":""}.`,rules:[["The 5 Stall",2]].concat(lv>=19?[["The 5 Pull",19]]:[])};return out}
- const order=[];for(let k=1;k<n;k++)order.push((by+k)%n);
- const used=new Set(),chain=[];
- for(let k=b.stacks[f.s]+1;k<f.r;k++){
-  let found=null;
-  for(const p of [...order,by]){const i=b.hands[p].findIndex(c=>c.clued&&c.s===f.s&&c.r===k&&!used.has(c.o));if(i>=0){found={type:p===to?"self-prompt":"prompt",p,i};break}}
-  if(!found)for(const p of order){if(p===to)continue;const i=fpos(b.hands[p],used);if(i>=0&&b.hands[p][i].s===f.s&&b.hands[p][i].r===k){found={type:"finesse",p,i};break}}
-  if(!found){const i=fpos(h,used);if(i>=0&&i!==I.focus&&h[i].s===f.s&&h[i].r===k)found={type:"self-finesse",p:to,i}}
-  if(found){used.add(b.hands[found.p][found.i].o);chain.push({k,...found})}else chain.push({k,type:"missing"});
- }
- const desc=x=>({prompt:`already clued in ${nm(x.p)}'s slot ${x.i+1}`,"self-prompt":`clued in ${nm(x.p)}'s own slot ${x.i+1}`,finesse:`finesse: ${nm(x.p)}'s finesse position, slot ${x.i+1}`,"self-finesse":`self-finesse: ${nm(x.p)}'s own slot ${x.i+1}`})[x.type];
- const missing=chain.filter(x=>x.type==="missing");
+ const chain=connect(b,by,to,f,I.focus);
+ const desc=chainDesc,missing=chain.filter(x=>x.type==="missing");
  if(!missing.length){
-  const types=new Set(chain.map(x=>x.type)),blind=chain.filter(x=>/finesse/.test(x.type)).length;
+  const blind=chain.filter(x=>/finesse/.test(x.type)).length;
   let text=`Delayed play clue on ${cn(f)} (${slot}). It needs ${chain.map(x=>`${cn({s:f.s,r:x.k})} (${desc(x)})`).join(", ")}.`;
-  const r=[["Clue Focus",1]];
-  if(types.has("prompt")||types.has("self-prompt"))r.push(["The Prompt",1]);
-  if(types.has("finesse"))r.push(blind>1?["The Double Finesse",2]:["The Finesse",1]);
-  if(types.has("self-finesse"))r.push(["The Self-Finesse",2]);
-  if((types.has("prompt")||types.has("self-prompt"))&&blind)r.push(["The Prompt + Finesse",2]);
+  const r=[["Clue Focus",1]].concat(chainRules(chain,lv));
   if(blind>=3&&lv>=16){text+=` That's ${blind} blind-plays, which is a lot for a finesse. At your level, check Ejections${lv>=23?" and the 4 Charm":""}.`;r.push(["Ejections",16]);if(lv>=23)r.push(["The 4 Charm",23])}
   out.read={text,rules:r,marks:chain.filter(x=>/finesse/.test(x.type)).map(x=>b.hands[x.p][x.i].o),
-   fin:chain.filter(x=>/finesse/.test(x.type)).map(x=>({p:x.p,i:x.i,o:b.hands[x.p][x.i].o,s:f.s,r:x.k,self:x.type==="self-finesse"})),fo:f.o,to,fr:f.r,fs:f.s,kind:L.rank!=null?"rank":"color"};return out;
+   fin:chainFin(b,chain,f),pr:chainPr(b,chain,f),fo:f.o,to,fr:f.r,fs:f.s,kind:L.rank!=null?"rank":"color"};return out;
  }
  const nx=frames[idx+1]&&frames[idx+1].last,nb=(by+1)%n,bf=nb!==to?fpos(b.hands[nb]):-1;
  const bobBlind=lv>=11&&nx&&nx.kind==="play"&&nx.by===nb&&nb!==to&&!nx.card.clued&&!nx.misplay&&nx.slot===bf;
@@ -701,6 +722,10 @@ function learned(i){
  if(R&&R.fin&&L.kind==="clue")R.fin.forEach(x=>{const nm=game.names[x.p],card=SN[x.s]+" "+x.r,tc=SN[R.fs]+" "+R.fr;
   out.push({p:x.p,o:x.o,fin:1,text:x.self?`${nm}'s unclued slot ${x.i+1} is ${card} (a self-finesse), so ${nm} should play it before the clued card`:`${nm}'s unclued slot ${x.i+1} is ${card}, so ${nm} should mark it and play it on their turn`,
    why:[x.self?`the clue on their own ${tc} can't be played without it and nobody else has it`:`the clue on ${game.names[R.to]}'s ${tc} needs ${card} first, ${nm} can see that ${tc}, and nobody has ${card} clued`]})});
+ if(R&&R.pr&&L.kind==="clue")R.pr.forEach(x=>{const nm=game.names[x.p],card=SN[x.s]+" "+x.r,tc=SN[R.fs]+" "+R.fr;
+  if(out.some(y=>y.o===x.o&&y.pr))return;
+  out.push({p:x.p,o:x.o,pr:1,text:`${nm}'s clued slot ${x.i+1} is ${card}, so ${nm} should play it before ${x.p===R.to?"their":game.names[R.to]+"'s"} ${tc}`,
+   why:[`the clue on ${x.p===R.to?"their":game.names[R.to]+"'s"} ${tc} needs ${card} first, and this clued card fills that gap (a prompt)`]})});
  return out}
 function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
