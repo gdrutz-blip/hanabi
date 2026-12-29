@@ -45,7 +45,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 #slider{width:100%;accent-color:var(--accent);margin:4px 0}
 .stats{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:14px}.stats b{font-size:16px}
 .disc{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}.discrow{display:flex;gap:3px;margin-right:10px}
-.lvsec{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff22}#lvSlots .chip{margin-right:6px}#lvOut .flag{margin-top:6px}
+.lverr{color:#ffb4a8}.lvsec{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff22}#lvSlots .chip{margin-right:6px}#lvOut .flag{margin-top:6px}
 #loadBox.compact h2,#loadBox.compact details:not(#liveBox),#loadBox.compact #loadMsg{display:none}#loadBox.compact{padding:6px 10px}#moreLoad{display:none}#loadBox.compact #moreLoad{display:inline-block}
 @media(min-width:900px){.play{grid-template-columns:minmax(380px,1fr) minmax(340px,1fr);grid-template-areas:"side notes" "board notes" "game game";align-items:start}
  #colNotes{position:sticky;top:58px;max-height:calc(100vh - 66px);overflow:auto}}
@@ -102,15 +102,14 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
   <details id="liveBox"><summary>🎮 Game in progress</summary>
    <p class="mute">Set the table once, then update it between turns. It's saved on this device. Newest card first: r1 is red 1, x is a card you can't see, * means clued, r? is a clued red, ?3 is a clued 3.</p>
    <div class="row"><label class="grow">Players in turn order<input type="text" id="lvNames" placeholder="Glen, Ana, Ben"></label><label>I am <select id="lvMe"></select></label></div>
-   <div id="lvHands"></div>
+   <div id="lvHands"></div><div id="lvMsg" class="mute"></div>
    <div class="row"><label class="grow">Stacks (highest played)<input type="text" id="lvStk" placeholder="r1 b2"></label><label class="grow">Discards<input type="text" id="lvDis" placeholder="y4 g3"></label></div>
    <div class="lvsec"><b>A clue</b> <div class="row"><select id="lvBy"></select> clues <select id="lvTo"></select>
     <select id="lvVal"><option value="cr">red</option><option value="cy">yellow</option><option value="cg">green</option><option value="cb">blue</option><option value="cp">purple</option><option value="n1">1</option><option value="n2">2</option><option value="n3">3</option><option value="n4">4</option><option value="n5">5</option></select>
     <span>touching slot</span><span id="lvSlots"></span><button class="go" id="lvRead">Read this clue</button><button id="lvApply" hidden>Mark it on the hand</button></div>
     <div id="lvOut"></div></div>
    <div class="lvsec"><b>A play or discard</b> <div class="row"><select id="lvP"></select><select id="lvAct"><option value="play">plays</option><option value="disc">discards</option></select> slot <input type="number" id="lvSlot" min="1" max="5" value="1" style="width:4em">
-    <label>it was <input type="text" id="lvWas" placeholder="r3" style="width:4em"></label><label>new card <input type="text" id="lvDrew" placeholder="x" style="width:4em"></label><button id="lvMove">Update the table</button></div></div>
-   <span id="lvMsg" class="mute"></span>
+    <label>it was <input type="text" id="lvWas" placeholder="r3" style="width:4em"></label><label>new card <input type="text" id="lvDrew" placeholder="x" style="width:4em"></label><button id="lvMove">Update the table</button></div><div id="lvMoveMsg" class="mute"></div></div>
   </details>
  </div>
 
@@ -812,13 +811,17 @@ $("build").onclick=()=>{
 };
 
 /* ---------- game in progress ---------- */
-const lvTok=t=>{const m=t.toLowerCase().match(/^(x|[rygbp][1-5]|[rygbp]\?|\?[1-5])(\*?)$/);if(!m)throw Error(`I can't read "${t}". Use r1, x, r? or ?3, with * if clued.`);const a=m[1];
+const lvNorm=t=>{let u=t.toLowerCase().replace(/[^a-z0-9?*]/g,"");const st=u.endsWith("*")||u.startsWith("*");u=u.replace(/\*/g,"");
+ u=u.replace(/^(red|yellow|green|blue|purple)/,w=>w[0]);
+ if(/^[1-5][rygbp]$/.test(u))u=u[1]+u[0];if(/^[1-5]\?$/.test(u))u="?"+u[0];if(/^\?[rygbp]$/.test(u))u=u[1]+"?";if(/^[rygbp]$/.test(u))u+="?";if(/^[1-5]$/.test(u))u="?"+u;if(u==="?"||u==="")u="x";
+ return u+(st?"*":"")};
+const lvTok=t0=>{const t=lvNorm(t0),m=t.match(/^(x|[rygbp][1-5]|[rygbp]\?|\?[1-5])(\*?)$/);if(!m)throw Error(`I can't read "${t0}". Use a colour letter and a number like r1 or 1r, x for a card you can't see, r? or ?3 for a clued card you only partly know.`);const a=m[1];
  if(a==="x")return{s:-1,r:0,clued:!!m[2],kc:null,kr:null};
  if(a[1]==="?")return{s:-1,r:0,clued:true,kc:S.indexOf(a[0]),kr:null};
  if(a[0]==="?")return{s:-1,r:0,clued:true,kc:null,kr:+a[1]};
  return{s:S.indexOf(a[0]),r:+a[1],clued:!!m[2],kc:null,kr:null}};
 const lvStr=c=>c.s>=0?S[c.s]+c.r+(c.clued?"*":""):c.kc!=null&&c.kr!=null?S[c.kc]+c.kr+"*":c.kc!=null?S[c.kc]+"?*":c.kr!=null?"?"+c.kr+"*":"x"+(c.clued?"*":"");
-const lvWords=v=>v.trim().split(/[\s,]+/).filter(Boolean);
+const lvWords=v=>v.trim().split(/[\s,;]+/).filter(Boolean);
 function lvNames(){const n=$("lvNames").value.split(",").map(x=>x.trim()).filter(Boolean);return n.length?n:["Alice","Bob","Cathy"]}
 function lvSave(){const d={names:$("lvNames").value,me:$("lvMe").value,stk:$("lvStk").value,dis:$("lvDis").value,h:[...document.querySelectorAll("#lvHands input")].map(x=>x.value)};store.set("live",JSON.stringify(d))}
 function lvBuildUI(keep){
@@ -833,7 +836,7 @@ function lvBuildUI(keep){
 }
 function lvHands(){return[...document.querySelectorAll("#lvHands input")].map(x=>lvWords(x.value).map(lvTok))}
 function lvSlots(){
- let h=[];try{h=lvHands()[+$("lvTo").value]||[]}catch(e){}
+ let h=[];try{h=lvHands()[+$("lvTo").value]||[];$("lvMsg").textContent=""}catch(e){$("lvSlots").innerHTML=`<span class="lverr">${esc(e.message)}</span>`;return}
  const v=$("lvVal").value,col=v[0]==="c"?S.indexOf(v[1]):null,rk=v[0]==="n"?+v[1]:null;
  $("lvSlots").innerHTML=h.map((c,i)=>{const on=c.s>=0?(col!=null?c.s===col:c.r===rk):(col!=null?c.kc===col:c.kr===rk);return`<label class="chip"><input type="checkbox" value="${i}"${on?" checked":""}>${i+1}</label>`}).join("");
 }
@@ -898,7 +901,7 @@ $("lvRead").onclick=()=>{
   const g={names:st.names,manual:true,live:true,me,selfRead:self?liveSelf({...base,names:st.names,me},by,to,color,rank,touched,focus,chop):null};
   show(g,[base,after],1);
   $("lvOut").innerHTML=$("readBox").innerHTML.replace(/<button[^]*?<\/button>/g,"");$("lvApply").hidden=false;$("lvMsg").textContent="";lvSave();
- }catch(e){$("lvMsg").textContent=e.message;$("lvOut").innerHTML=""}
+ }catch(e){$("lvMsg").textContent="";$("lvOut").innerHTML=`<div class="flag warn">⚠️ ${esc(e.message)}</div>`}
 };
 $("lvApply").onclick=()=>{
  const to=+$("lvTo").value,inp=document.querySelector(`#lvHands input[data-p="${to}"]`),v=$("lvVal").value,col=v[0]==="c"?S.indexOf(v[1]):null,rk=v[0]==="n"?+v[1]:null;
@@ -917,8 +920,8 @@ $("lvMove").onclick=()=>{
   $("lvStk").value=stk.map((v,i)=>v?S[i]+v:"").filter(Boolean).join(" ");inp.value=h.map(lvStr).join(" ");
   $("lvWas").value="";$("lvDrew").value="";$("lvBy").value=String((p+1)%lvNames().length);$("lvP").value=String((p+1)%lvNames().length);
   if(!drew&&String(p)!==$("lvMe").value)msg+=` Add the card ${lvNames()[p]} drew to their hand.`;
-  lvSlots();lvSave();$("lvMsg").textContent=msg+" Next up: "+lvNames()[+$("lvBy").value]+".";
- }catch(e){$("lvMsg").textContent=e.message}
+  lvSlots();lvSave();$("lvMoveMsg").textContent=msg+" Next up: "+lvNames()[+$("lvBy").value]+".";
+ }catch(e){$("lvMoveMsg").textContent=e.message}
 };
 {const d=JSON.parse(store.get("live","null")||"null");if(d){$("lvNames").value=d.names||"";$("lvStk").value=d.stk||"";$("lvDis").value=d.dis||"";lvBuildUI(d.h);$("lvMe").value=d.me||""}else lvBuildUI()}
 $("lvNames").onchange=()=>{lvBuildUI();lvSave()};
