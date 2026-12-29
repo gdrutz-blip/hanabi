@@ -495,7 +495,7 @@ function trackCM(){
    const gk=L.rank!=null?b.stacks.every(v=>v>=L.rank):b.stacks[L.color]===5;
    if(okLv(4)&&fresh.length&&gk){const r=Math.max(...fresh);mv("Trash Chop Move",h.map((c,k)=>k).filter(k=>k>r),["The Trash Chop Move",4])}
    else if(okLv(4)&&L.rank===5&&fresh.length&&h[focus].r===5&&!early){const nxt=cmChop(h.slice(0,chop),cm);if(chop>=0&&nxt===focus)mv("5's Chop Move",[chop],["The 5's Chop Move",4])}
-   else if(okLv(6)&&!fresh.length&&!firstCm.length&&!early&&b.clues<8&&I.touched.filter(k=>b.stacks[h[k].s]===h[k].r-1).length===1)mv("Tempo Clue Chop Move",[chop],["The Tempo Clue Chop Move",6]);
+   else if(okLv(6)&&!fresh.length&&!firstCm.length&&!early&&b.clues<8&&I.touched.filter(k=>b.stacks[h[k].s]===h[k].r-1||!dead(b,h[k])&&connect(b,L.by,L.to,h[k],k).every(x=>/prompt/.test(x.type))).length===1)mv("Tempo Clue Chop Move",[chop],["The Tempo Clue Chop Move",6]);
   }else{
    const h=b.hands[L.by],c=L.card;L.cchop=cmChop(h,cm);L.wasCm=cm.has(c.o);
    if(L.kind==="discard"){
@@ -717,6 +717,8 @@ function learned(i){
    what=gc.length?`can't be ${orList(gc.map(x=>SN[x]))}`:gr.length?`can't be a ${orList(gr.sort())}`:`has fewer options (${B.length} left)`}
   const real=c.s*10+c.r,bad=gone.includes(real);
   out.push({p,o:c.o,text:`${game.names[p]}'s ${name} (slot ${slot+1}) ${what}`,why:uniq(why),bad:bad?`but it really is ${SN[c.s]} ${c.r}, so a clue touched a second copy of it`:""})}));
+ if(L.kind!=="play"&&L.cmv){const v=L.cmv,who=game.names[v.p];v.slots.forEach(k=>{const c=b.hands[v.p][k];if(!c)return;
+  out.push({p:v.p,o:c.o,text:`${who}'s slot ${k+1} is chop-moved, so ${who} keeps it and won't discard it`,why:[`it was ${who}'s chop, and this was a ${v.kind}`]})})}
  // finesse: who should now read an unclued card as playable
  const R=b.an&&b.an.read;
  if(R&&R.fin&&L.kind==="clue")R.fin.forEach(x=>{const nm=game.names[x.p],card=SN[x.s]+" "+x.r,tc=SN[R.fs]+" "+R.fr;
