@@ -84,11 +84,11 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  body.fit #stepbar .keyhint{display:none}
  body.fit #hypoBox{margin-bottom:6px;flex:none;max-height:40%;overflow:auto}
  body.fit .panel{padding:8px;margin:0}
- body.fit .play{flex:1;min-height:0;gap:8px;grid-template-columns:minmax(230px,280px) minmax(0,1fr) minmax(290px,.72fr);grid-template-areas:"left board notes";grid-template-rows:minmax(0,1fr);align-items:stretch}
+ body.fit .play{flex:1;min-height:0;gap:8px;grid-template-columns:minmax(220px,250px) minmax(0,1fr) minmax(270px,.6fr);grid-template-areas:"left board notes";grid-template-rows:minmax(0,1fr);align-items:stretch}
  body.fit #colLeft{display:flex;flex-direction:column;gap:8px;grid-area:left;min-height:0;max-height:none;position:static;overflow:hidden}
  body.fit #side{flex:none}
- body.fit .log{max-height:118px;overflow:auto;margin-bottom:4px}body.fit .log button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}body.fit .log button.now{white-space:normal}
- body.fit .stats{grid-template-columns:auto 1fr auto auto;gap:0 10px}
+ body.fit .log{max-height:100px;overflow:auto;margin-bottom:4px}body.fit .log button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}body.fit .log button.now{white-space:normal}
+ body.fit .stats{grid-template-columns:auto 1fr auto auto;gap:0 8px;white-space:nowrap}body.fit .stats .poss{display:none}body.fit #slider{margin:2px 0}
  body.fit #colGame{flex:1;min-height:0;display:flex}
  body.fit #summary{flex:1;min-height:0;display:flex;flex-direction:column}
  body.fit #summary .big{font-size:19px}body.fit #summary>p{margin:4px 0}
@@ -96,12 +96,14 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
  body.fit #colBoard{min-height:0;display:flex}body.fit #state{flex:1;min-width:0;overflow:auto}
  body.fit #state>p:first-child{margin-bottom:6px}
  body.fit .seats{display:flex;flex-wrap:wrap;gap:0 18px}body.fit .seat{display:block;margin:0 0 8px}body.fit .seat .hand{margin:2px 0}
- body.fit #state .hand{gap:4px}body.fit #state .hand .card{width:46px;min-height:64px}body.fit #state .col{max-width:54px}
+ body.fit #state .hand{gap:4px}body.fit #state .hand .card{width:44px;min-height:62px}body.fit #state .col{max-width:50px}body.fit #state .col>.mute{font-size:11.5px;line-height:1.25}
  body.fit .piles{display:flex;flex-wrap:wrap;gap:0 22px;align-items:flex-start}body.fit .bigstacks{margin-bottom:4px}body.fit .bigstacks .card{width:44px;min-height:60px}
  body.fit #state details{padding:4px 0}
  body.fit #colNotes{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:none;position:static;overflow:hidden}
  body.fit #readBox{flex:1 1 auto;min-height:90px;overflow:auto}
- body.fit #askBox{flex:0 1 auto;min-height:0;max-height:62%;overflow:auto}body.fit #askBox h2{margin:0 0 4px}body.fit #askBox .row{gap:6px}
+ body.fit #askBox{flex:none;min-height:0;max-height:62%;overflow:auto}body.fit #askBox h2{margin:0 0 4px}body.fit #askBox .row{gap:6px}
+ body.fit .play *{scrollbar-width:thin}
+ body.fit #summary .row{flex-wrap:nowrap;min-width:0}body.fit #summary .row .mute{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
  body.fit #readBox h2{margin-bottom:4px}body.fit #readBox .flag{margin:5px 0}
 }
 </style></head><body>
@@ -690,7 +692,7 @@ function summaryHTML(){
  if(game.manual)return`<b>Hand you set up</b> <span class="mute">Step back with ◀ to see it before the clue.</span>`;
  const end=frames[frames.length-1],sc=score(end),strike=end.strikes>=3;
  const cnt=k=>moments.filter(m=>m.sev===k).length;
- let h=(hypo?`<p><b>🧪 Hypothetical line</b> <span class="mute">from turn ${hypo.from}. The flags below include your made-up moves.</span></p>`:"")+`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
+ let h=(hypo?`<p><b>🧪 Hypothetical line</b> <span class="mute">from turn ${hypo.from}. The flags below include your made-up moves.</span></p>`:"")+`<div class="row"><span class="big">${sc===25?"🎉 ":""}${sc} / 25</span><span class="mute" title="${esc(game.names.join(", "))}">${esc(game.names.join(", "))} · ${frames.length-1} turns · ${end.strikes} strike${end.strikes===1?"":"s"}${strike?" (struck out)":""}${game.id?` · game ${esc(game.id)}`:""}</span></div>`;
  h+=`<p class="mute">💥 ${cnt("bad")} big problems · 🤚 ${cnt("warn")} worth a look · ✨ ${cnt("good")} nice blind-plays. Tap one to jump there.</p>`;
  h+=`<div class="moments">${moments.map(m=>`<button data-jump="${m.i}">${m.icon} <b>Turn ${m.i}</b> · ${esc(m.title)}: ${esc(m.text.split(". ")[0])}</button>`).join("")||'<span class="mute">Nothing flagged. Clean game!</span>'}</div>`;
  return h;
@@ -700,7 +702,7 @@ function render(){
  const st=frames[pos],hide=$("hideOwn").checked;
  {const from=Math.max(1,pos-7);let lg="";for(let i=from;i<=pos;i++)lg+=`<button data-go="${i}" class="${i===pos?"now":""}" title="${esc(frames[i].last.text)}">${i}. ${esc(frames[i].last.text)}</button>`;
   $("side").innerHTML=`<div class="log">${lg||'<span class="mute">Start of game. Step forward with ▶ or the right arrow key.</span>'}</div><input type="range" id="slider" min="0" max="${frames.length-1}" value="${pos}" aria-label="Turn">
-  <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute">/ ${maxScore(st)} possible</span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b class="strikes">${[0,1,2].map(k=>`<i class="${k<st.strikes?"x":""}">${k<st.strikes?"✖":""}</i>`).join("")}</b></div>`;
+  <div class="stats"><span>Turn</span><b>${pos} of ${frames.length-1}</b><span>Score</span><b>${score(st)}${game.manual?"":` <span class="mute" title="${maxScore(st)} is the most still possible">/ ${maxScore(st)}<span class="poss"> possible</span></span>`}</b><span>Clues</span><b>${st.clues}</b><span>Strikes</span><b class="strikes">${[0,1,2].map(k=>`<i class="${k<st.strikes?"x":""}">${k<st.strikes?"✖":""}</i>`).join("")}</b></div>`;
   $("slider").oninput=e=>go(+e.target.value);{const lb=$("side").querySelector(".log");if(lb)lb.scrollTop=lb.scrollHeight}}
  let h=`<p style="margin-top:0"><b>${pos?`Turn ${pos}: `:""}${esc(st.last?st.last.text:"Start of game")}</b></p>`;
  const cmS=new Set(st.cm||[]),cnS=st.cn||{},lrn=pos?learned(pos):[],lrnS=new Set(lrn.map(x=>x.o));
