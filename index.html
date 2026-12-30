@@ -266,7 +266,7 @@ function flow(code){
  let h=`<div class="flow">`,k=first,guard=0;
  while(k&&N[k]&&N[k].kind!=="q"&&guard++<5){h+=`<div class="fo start">${txt(N[k].t)}</div><div class="farr">↓</div>`;k=(E[k]||[])[0]}
  for(const q of qs){
-  h+=`<div class="fq" data-fqn="${num[q]}"><div class="fqh"><span class="fn">${num[q]}</span>${txt(N[q].t)}</div>`;
+  h+=`<div class="fq" data-fqn="${num[q]}"><div class="fqh"><span class="fn">${num[q]}</span><span>${txt(N[q].t)}</span></div>`;
   const kids=(E[q]||[]).slice().sort((a,b)=>(/^yes$/i.test(N[b]?.t)?1:0)-(/^yes$/i.test(N[a]?.t)?1:0));
   for(const c of kids){const yes=/^yes$/i.test(N[c]?.t),no=/^no$/i.test(N[c]?.t);
    h+=`<div class="fb"><span class="fl ${yes?"y":no?"n":""}">${yes?"Yes":no?"No":"→"}</span><div class="ft">${target(c,num[q])}</div></div>`}
