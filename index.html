@@ -20,6 +20,10 @@ nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}nav button.on{border-
 .cr{background:#c0302b}.cy{background:#c7a008}.cg{background:#1e8a3a}.cb{background:#1f5fc4}.cp{background:#7a3fb0}
 .col{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:60px}
 .told{color:#ffb44a}.note{font-size:10px;color:#ffe3a8;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flow{display:flex;flex-direction:column;gap:6px;max-width:560px;margin:10px 0}.flow .fo{border-radius:10px;padding:7px 10px;background:#0e1829;border:1px solid var(--line)}.flow .fo.start{border-color:#6ea8ff}.flow .fo.end{border:2px solid var(--accent)}.flow .fo.con{border:2px dashed var(--accent)}.farr{text-align:center;color:var(--mute);line-height:1;margin:-2px 0}
+.fq{border:1px solid var(--line);border-radius:10px;background:#0e1829;padding:7px 9px;scroll-margin-top:60px}.fq.hl{border-color:var(--accent)}.fqh{font-weight:700;display:flex;gap:8px;align-items:flex-start;margin-bottom:4px}.fn{flex:none;background:var(--accent);color:#1b1300;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.fb{display:flex;gap:8px;align-items:flex-start;margin:5px 0 0 4px}.fl{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:3px;background:#0005}.fl.y{color:var(--good);border:1px solid var(--good)}.fl.n{color:var(--bad);border:1px solid var(--bad)}.ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.fgo{color:var(--mute);font-size:13px;padding-top:2px}.fq-btn{padding:0 6px;font-size:13px;border-color:var(--accent);color:var(--accent)}
+.mdt{overflow-x:auto;margin:8px 0}.mdt table{border-collapse:collapse;font-size:13px}.mdt th,.mdt td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}.mdt th{background:#0e1829}.md h3{margin:12px 0 4px}.sol{margin:6px 0}.solbtn{border-color:var(--accent);color:var(--accent)}.solb{margin-top:6px;border-left:3px solid var(--accent);padding-left:8px}
 .md p{margin:6px 0}.md ul{margin:4px 0;padding-left:18px}.md code{background:#0004;padding:0 4px;border-radius:4px}
 .cite{padding:1px 7px;font-size:12px;border-color:var(--accent);color:var(--accent);margin:2px 2px 0 0}
 .ex{background:#0e1829;border-radius:10px;padding:8px;overflow-x:auto;margin:8px 0}
@@ -233,16 +237,67 @@ const ML=()=>+$("level").value, okLv=(l,t="")=>l<=ML(), okSec=s=>s&&okLv(s.level
 let showAhead=false;
 const aheadBtn=n=>n?`<p><button data-ahead>${showAhead?"Hide":"Show"} ${n} from levels above ${ML()}</button></p>`:"";
 const chip=([t,l])=>{const s=R(t,l);return s&&okSec(s)?`<button class="cite" data-rule="${s.id}">${esc(s.title)} · ${s.level?"L"+s.level:"basics"}</button>`:""};
-function inline(t){return esc(t).replace(/\[([^\]\[]+)\]\([^)]*\)/g,"$1").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^\w])_(.+?)_(?=[^\w]|$)/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>")}
+function inline(t){return esc(t).replace(/&lt;br\s*\/?\s*&gt;/g,"<br>").replace(/\\([*_|`])/g,"$1").replace(/\[([^\]\[]+)\]\([^)]*\)/g,"$1").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?!\*)/g,"$1<i>$2</i>").replace(/(^|[^\w])_(.+?)_(?=[^\w]|$)/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>")}
+function flow(code){
+ const N={},E={},order=[];let first=null;
+ for(const raw of code.split("\n")){
+  const l=raw.trim().replace(/;$/,"");
+  const e=l.match(/^(\w+)\s*-->\s*(\w+)$/);
+  if(e){(E[e[1]]=E[e[1]]||[]).push(e[2]);continue}
+  const m=l.match(/^(\w+)\s*(\(\[|\[\/|\{\{|\(|\[)(.*?)(\]\)|\\\]|\}\}|\)|\])$/);
+  if(!m)continue;
+  let t=m[3].trim().replace(/^"(.*)"$/,"$1");
+  const kind=m[2]==="[/"?"q":m[2]==="(["?"lab":m[2]==="{{"?"con":"act";
+  N[m[1]]={id:m[1],kind,t};order.push(m[1]);if(!first)first=m[1];
+ }
+ const qs=order.filter(k=>N[k].kind==="q"),num={};qs.forEach((k,i)=>num[k]=i+1);
+ const txt=t=>inline(t).replace(/(<br>\s*)+/g,"<br>");
+ const box=(k,cls)=>`<div class="fo ${cls||""}">${txt(N[k].t)}</div>`;
+ const go=(k,from)=>`<span class="fgo">${num[k]===from+1?"go on to question "+num[k]+" ↓":`go to <button class="fq-btn" data-fq="${num[k]}">question ${num[k]}</button>`}</span>`;
+ function target(k,from,seen=0){
+  const n=N[k];if(!n)return"";
+  if(n.kind==="q")return go(k,from);
+  const nx=(E[k]||[]);
+  if(n.kind==="lab")return nx.map(x=>target(x,from)).join("");
+  let h=box(k,n.kind==="con"?"con":"end");
+  if(nx.length&&seen<4)h+=nx.map(x=>N[x]&&N[x].kind==="q"?`<span class="fgo">then ${go(x,from).replace(/^<span class="fgo">|<\/span>$/g,"")}</span>`:target(x,from,seen+1)).join("");
+  return h;
+ }
+ let h=`<div class="flow">`,k=first,guard=0;
+ while(k&&N[k]&&N[k].kind!=="q"&&guard++<5){h+=`<div class="fo start">${txt(N[k].t)}</div><div class="farr">↓</div>`;k=(E[k]||[])[0]}
+ for(const q of qs){
+  h+=`<div class="fq" data-fqn="${num[q]}"><div class="fqh"><span class="fn">${num[q]}</span>${txt(N[q].t)}</div>`;
+  const kids=(E[q]||[]).slice().sort((a,b)=>(/^yes$/i.test(N[b]?.t)?1:0)-(/^yes$/i.test(N[a]?.t)?1:0));
+  for(const c of kids){const yes=/^yes$/i.test(N[c]?.t),no=/^no$/i.test(N[c]?.t);
+   h+=`<div class="fb"><span class="fl ${yes?"y":no?"n":""}">${yes?"Yes":no?"No":"→"}</span><div class="ft">${target(c,num[q])}</div></div>`}
+  h+=`</div>`;
+ }
+ return h+`</div>`;
+}
 function md(text,extra){
- let out="",depth=0;
- for(const line of text.split("\n")){
+ let out="",depth=0,inSol=false;
+ const L=text.split("\n");
+ for(let i=0;i<L.length;i++){
+  const line=L[i],tr=line.trim();
+  if(/^<BeginnersGuideProgress\b.*\/>$/.test(tr))continue;
+  if(/^<Tabs\b/.test(tr)){while(i<L.length&&!/>\s*$/.test(L[i].trim()))i++;continue}
+  if(/^<\/Tabs>$/.test(tr))continue;
+  const ti=tr.match(/^<TabItem value="(\w+)">$/);
+  if(ti){while(depth>0){out+="</ul>";depth--}if(ti[1]!=="question"){out+=`<div class="sol"><button class="solbtn" data-sol>Show the ${esc(ti[1])}</button><div class="solb" hidden>`;inSol=true}continue}
+  if(tr==="</TabItem>"){while(depth>0){out+="</ul>";depth--}if(inSol){out+="</div></div>";inSol=false}continue}
+  const fence=tr.match(/^```(\w*)$/);
+  if(fence){let j=i+1,code=[];while(j<L.length&&L[j].trim()!=="```")code.push(L[j++]);i=j;while(depth>0){out+="</ul>";depth--}
+   out+=fence[1]==="mermaid"?flow(code.join("\n")):`<pre>${esc(code.join("\n"))}</pre>`;continue}
+  if(tr.startsWith("|")){const rows=[];while(i<L.length&&L[i].trim().startsWith("|"))rows.push(L[i++].trim());i--;while(depth>0){out+="</ul>";depth--}
+   const cells=r=>r.replace(/^\||\|$/g,"").split(/(?<!\\)\|/).map(c=>c.trim());
+   const body=rows.filter(r=>!/^\|[\s:|-]+\|$/.test(r));
+   out+=`<div class="mdt"><table>`+body.map((r,n)=>`<tr>${cells(r).map(c=>n?`<td>${inline(c)}</td>`:`<th>${inline(c)}</th>`).join("")}</tr>`).join("")+`</table></div>`;continue}
   const li=line.match(/^(\s*)(?:[-*]|\d+\.)\s+(.*)/),want=li?Math.min(4,Math.floor(li[1].length/2)+1):0;
   while(depth<want){out+="<ul>";depth++}while(depth>want){out+="</ul>";depth--}
-  const x=line.trim().match(/^\[\[EX(\d+)\]\]$/);
-  if(x&&extra)out+=extra(+x[1]);else if(li)out+=`<li>${inline(li[2])}</li>`;else if(line.trim())out+=`<p>${inline(line.replace(/^#+\s*/,"").replace(/^:::\w*/,""))}</p>`;
+  const x=tr.match(/^\[\[EX(\d+)\]\]$/),hd=tr.match(/^#{1,6}\s+(.*)/);
+  if(x&&extra)out+=extra(+x[1]);else if(li)out+=`<li>${inline(li[2])}</li>`;else if(hd)out+=`<h3>${inline(hd[1])}</h3>`;else if(tr)out+=`<p>${inline(line.replace(/^:::\w*/,""))}</p>`;
  }
- return out+"</ul>".repeat(depth);
+ return out+"</ul>".repeat(depth)+(inSol?"</div></div>":"");
 }
 const words=v=>v==null?"":typeof v==="object"?[].concat(v.text??[]).join(" "):String(v);
 function miniCard(c){
@@ -315,6 +370,7 @@ function drawLevel(){
    <details data-full="${x.id}"><summary>Full write-up</summary><div></div></details></div>`).join(""):(q?(hid?"Nothing at your level matches.":"Nothing matches. Try one word, like bluff."):"No examples for this level yet."))+(q?aheadBtn(hid):"");
  $("lview").querySelectorAll("details[data-full]").forEach(d=>d.ontoggle=async()=>{if(d.open&&!d.lastChild.innerHTML){await rulesReady;const s=rules&&rules.find(r=>r.id===d.dataset.full);d.lastChild.innerHTML=s?secHTML(s):"Couldn't load the rule."}});
 }
+document.addEventListener("click",e=>{const sb=e.target.closest("[data-sol]");if(sb){const b=sb.nextElementSibling;b.hidden=!b.hidden;sb.textContent=sb.textContent.replace(/^(Show|Hide)/,b.hidden?"Show":"Hide");return}const fb=e.target.closest("[data-fq]");if(fb){const q=fb.closest(".flow").querySelector(`[data-fqn="${fb.dataset.fq}"]`);if(q){q.scrollIntoView({behavior:"smooth",block:"center"});q.classList.add("hl");setTimeout(()=>q.classList.remove("hl"),1500)}return}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-ahead]")){showAhead=!showAhead;drawLevel();if(rules)drawBook()}});
 $("lview").addEventListener("click",e=>{const b=e.target.closest("[data-reveal]");if(b){const a=$("lview").querySelector(`[data-ans="${b.dataset.reveal}"]`);a.hidden=false;b.remove()}});
 $("llevel").onchange=drawLevel;$("lfind").oninput=drawLevel;$("quiz").onchange=drawLevel;
